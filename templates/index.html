@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="page-title">FilmTrack</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d1424' stroke='%232563eb' stroke-width='1.5' stroke-opacity='0.4'/%3E%3Cg transform='translate(4,4)' stroke='%2360a5fa' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%2360a5fa'/%3E%3Cpath d='M7 12a5 5 0 0 1 1.5-3.5'/%3E%3Cpath d='M17 12a5 5 0 0 1-1.5 3.5'/%3E%3C/g%3E%3C/svg%3E">
+
+  <!-- Önceden üretilmiş yerel stiller -->
+  <link rel="stylesheet" href="{{ asset_url('app.css') }}">
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="{{ asset_url('vendor/lucide.min.js') }}" defer></script>
+  <!-- Flowbite -->
+  <script src="{{ asset_url('vendor/flowbite.min.js') }}" defer></script>
+
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080d19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* Mobil tarayıcılar için akıcı kaydırma */
+    * { -webkit-tap-highlight-color: transparent; }
+    .smooth-scroll { -webkit-overflow-scrolling: touch; }
+    .catalog-search-row { display: flex; align-items: stretch; gap: .5rem; }
+    .catalog-search-row > div { flex: 1; min-width: 0; }
+    #catalog-search-button { min-width: 4rem; min-height: 44px; }
+    .modal-actions { position: sticky; bottom: -1rem; z-index: 2; background: #0d1424; padding-top: 1rem; padding-bottom: .25rem; }
+    .modal-actions button { min-height: 42px; }
+    .catalog-extra-details { padding: .9rem; border: 1px solid #1a263f; border-radius: .75rem; }
+    .catalog-extra-details > summary { cursor: pointer; color: #cbd5e1; font-size: .8rem; font-weight: 600; }
+    .catalog-extra-details[open] > summary { margin-bottom: 1rem; }
+    @media (min-width: 640px) { .modal-actions { bottom: -1.5rem; } }
+  </style>
+</head>
+<body class="bg-app-bg text-slate-200 font-sans antialiased min-h-screen flex selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
+
+  <!-- MOBİL MENÜ KARARTMA KATMANI (BACKDROP) -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden md:hidden transition-opacity duration-300"></div>
+
+  <!-- SOL KENAR ÇUBUĞU (SIDEBAR) - Masaüstünde Sabit, Mobilde Açılır Çekmece -->
+  <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-72 md:w-60 bg-app-sidebar border-r border-app-border flex-shrink-0 flex flex-col h-screen md:sticky md:top-0 px-3.5 py-5 transition-transform duration-300 ease-in-out -translate-x-full md:translate-x-0 shadow-2xl md:shadow-none">
+
+    <!-- Logo, Başlık ve Mobilde Kapatma Butonu -->
+    <div class="flex items-center justify-between mb-6 px-1">
+      <button type="button" onclick="resetToHome()" class="flex items-center gap-3 text-left rounded-xl hover:opacity-100 transition cursor-pointer focus:outline-none" title="Ana sayfaya dön (Filmler)" aria-label="Ana sayfaya dön">
+        <div id="brand-icon-wrapper" class="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-lg shadow-blue-500/10 flex-shrink-0">
+          <i id="brand-icon" data-lucide="disc-3" class="w-5 h-5 animate-[spin_12s_linear_infinite]"></i>
+        </div>
+        <div>
+          <h1 id="brand-title" class="text-lg font-bold tracking-tight text-white leading-none">FilmTrack</h1>
+        </div>
+      </button>
+
+      <!-- Mobilde Kapat Butonu -->
+      <button onclick="toggleSidebar(false)" class="md:hidden p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Menüyü Kapat">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Kütüphane Seçicileri: Filmler ve Diziler -->
+    <div class="space-y-1.5 mb-2">
+      <!-- 1. Filmler Butonu -->
+      <button id="nav-movies-btn" onclick="switchMediaType('movies')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs md:text-sm bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-lg shadow-blue-900/20 transition-all">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="film" class="w-4 h-4"></i>
+          <span>Filmler</span>
+        </div>
+        <span id="nav-movies-count" class="text-[11px] bg-blue-500/20 text-blue-300 font-semibold px-2 py-0.5 rounded-full">0</span>
+      </button>
+
+      <!-- 2. Diziler Butonu -->
+      <button id="nav-series-btn" onclick="switchMediaType('series')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs md:text-sm text-slate-400 hover:text-white hover:bg-slate-800/40 border border-transparent transition-all">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="tv" class="w-4 h-4"></i>
+          <span>Diziler</span>
+        </div>
+        <span id="nav-series-count" class="text-[11px] bg-slate-800 text-slate-400 font-semibold px-2 py-0.5 rounded-full">0</span>
+      </button>
+
+      <!-- 3. İstek Listesi Butonu -->
+      <button id="nav-wishlist-btn" onclick="switchMediaType('wishlist')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs md:text-sm text-slate-400 hover:text-white hover:bg-slate-800/40 border border-transparent transition-all">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span>İstek Listesi</span>
+        </div>
+        <span id="nav-wishlist-count" class="text-[11px] bg-slate-800 text-slate-400 font-semibold px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+
+    <!-- İnce Ayırıcı Çizgi -->
+    <div class="my-3 border-t border-app-border/50"></div>
+
+    <!-- Keşif Araçları (Daha sakin ve minimal ikincil menü) -->
+    <div class="space-y-1">
+      <button id="nav-what-to-watch-btn" type="button" onclick="openWhatToWatchModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-xs text-slate-400/80 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent transition-all">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Ne İzlesem</span>
+      </button>
+      <button id="nav-surprise-btn" type="button" onclick="openSurpriseModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-xs text-slate-400/80 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent transition-all">
+        <i data-lucide="dices" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Beni Şaşırt</span>
+      </button>
+      <button id="nav-trending-btn" type="button" onclick="switchMediaType('trending')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium text-xs text-slate-400/80 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent transition-all">
+        <i data-lucide="trending-up" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Haftanın Trendleri</span>
+      </button>
+    </div>
+
+    <!-- SOL MENÜ ALT BÖLGE: Yıllık Hedef, Sessiz Arşiv Özeti, Kısa Araç Çubuğu ve Profil -->
+    <div class="mt-auto pt-3 space-y-2.5">
+
+      <!-- 1. Yıllık İzleme Hedefi -->
+      <button id="sidebar-goal-btn" type="button" onclick="openGoalModal()" class="sidebar-bottom-btn block space-y-1.5" title="Yıllık izleme hedefini düzenle">
+        <div class="flex items-center justify-between text-[11px] leading-none">
+          <span id="sidebar-goal-label" class="text-slate-400/80 font-medium">2026 Hedefi</span>
+          <span id="sidebar-goal-progress" class="text-slate-300 font-semibold tabular-nums">0 / 50</span>
+        </div>
+        <div class="goal-track">
+          <div id="sidebar-goal-bar" class="goal-fill" style="width: 0%"></div>
+        </div>
+      </button>
+
+      <!-- 2. Sessiz Arşiv Özeti -->
+      <button id="sidebar-summary-btn" type="button" onclick="openStatsModal()" class="sidebar-bottom-btn block border-t border-app-border/40 pt-2" title="Detaylı arşiv istatistiklerini aç">
+        <div id="sidebar-summary-text" class="text-[11px] text-slate-400/80 tabular-nums leading-relaxed truncate">0 yapım · — · 0 sa</div>
+      </button>
+
+      <!-- 3. Kısa Yardımcı Araç Çubuğu -->
+      <div class="grid grid-cols-3 gap-1 border-t border-app-border/40 pt-2">
+        <button type="button" onclick="openStatsModal()" class="sidebar-tool-btn" title="İstatistikler">
+          <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+          <span>İstatistikler</span>
+        </button>
+        <button type="button" onclick="openBackupModal()" class="sidebar-tool-btn" title="Yedekle ve Geri Yükle">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Yedekle</span>
+        </button>
+        <button type="button" onclick="openAboutModal()" class="sidebar-tool-btn" title="Hakkında ve veri kaynakları">
+          <i data-lucide="info" class="w-3.5 h-3.5"></i>
+          <span>Hakkında</span>
+        </button>
+      </div>
+
+      <!-- 4. KULLANICI PROFİLİ VE ÇIKIŞ YAP ALANI -->
+      <div class="pt-3 border-t border-app-border flex items-center justify-between px-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold uppercase shrink-0">
+            {{ current_user[0] if current_user else 'U' }}
+          </div>
+          <span class="text-xs font-semibold text-slate-300 truncate">@{{ current_user }}</span>
+        </div>
+        <form action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition" title="Çıkış Yap" aria-label="Çıkış Yap">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- SAĞ ANA İÇERİK ALANI -->
+  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto smooth-scroll">
+
+    <!-- ÜST ÇUBUK (HEADER) -->
+    <header class="px-3.5 sm:px-6 md:px-8 py-3 md:py-5 border-b border-app-border sticky top-0 bg-app-bg/95 backdrop-blur-md z-20 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 md:gap-6">
+
+      <!-- Mobil Sol Kontroller: Hamburger Butonu & Mini Logo (Masaüstünde Gizli) -->
+      <div class="flex md:hidden items-center gap-2.5 flex-shrink-0">
+        <button type="button" onclick="toggleSidebar(true)" class="p-2 rounded-xl bg-app-sidebar border border-app-border text-slate-200 hover:text-white active:scale-95 transition" aria-label="Menüyü Aç">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <button type="button" class="flex items-center gap-2 cursor-pointer focus:outline-none" onclick="resetToHome()" title="Ana sayfaya dön (Filmler)" aria-label="Ana sayfaya dön">
+          <div class="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
+            <i data-lucide="disc-3" class="w-4 h-4 animate-[spin_12s_linear_infinite]"></i>
+          </div>
+          <span id="mobile-brand-title" class="font-bold text-sm text-white tracking-tight">FilmTrack</span>
+        </button>
+      </div>
+
+      <!-- SAĞ KONTROLLER: "+ Film/Dizi Ekle" ve Görünüm Seçici (Mobilde Sağ Üstte, Masaüstünde En Sağda) -->
+      <div id="header-collection-controls" class="flex items-center gap-1.5 sm:gap-2 md:gap-3 order-2 md:order-3 ml-auto md:ml-0 flex-shrink-0">
+
+        <button id="main-add-button" onclick="openAddModal()" class="flex items-center justify-center gap-1.5 md:gap-2 px-3 sm:px-4 md:px-6 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span id="add-btn-text">Film Ekle</span>
+        </button>
+
+        <!-- Galeri / Liste Butonları -->
+        <div class="flex items-center bg-app-sidebar border border-app-border rounded-xl p-1 shadow-sm gap-1">
+          <button id="view-btn-gallery" onclick="switchView('gallery')" class="flex items-center gap-1.5 px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-medium text-slate-400 hover:text-white transition" title="Galeri Görünümü">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Galeri</span>
+          </button>
+          <button id="view-btn-list" onclick="switchView('list')" class="flex items-center gap-1.5 px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-medium bg-blue-600 text-white shadow-md shadow-blue-600/30 transition" title="Liste Görünümü">
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Liste</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- CANLI ARAMA KUTUSU (Mobilde Tam Genişlikte 2. Satıra Yerleşir, Masaüstünde Ortada max-w-xl) -->
+      <div class="relative w-full md:w-auto md:flex-1 md:max-w-xl order-3 md:order-2">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 md:left-4 pointer-events-none"></i>
+          <input
+            type="text"
+            id="local-search-input"
+            placeholder="Koleksiyonunda ara..."
+            autocomplete="off"
+            spellcheck="false"
+            oninput="handleLocalSearch(this.value)"
+            class="w-full bg-app-sidebar border border-app-border rounded-xl pl-10 md:pl-11 pr-10 py-2 md:py-2.5 text-xs md:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-inner"
+          >
+          <button id="clear-search-btn" onclick="clearLocalSearch()" class="absolute right-3.5 text-slate-500 hover:text-slate-300 hidden">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- İÇERİK GÖVDESİ -->
+    <div class="px-3.5 sm:px-6 md:px-8 py-4 md:py-6 flex-1">
+
+      <div id="library-status" role="status" aria-live="polite" class="hidden mb-4 rounded-xl border border-app-border bg-app-sidebar p-3 text-sm text-slate-300"></div>
+
+      <!-- İSTEK LİSTESİ SEKMELERİ (Flowbite Full-Width Tabs) -->
+      <div id="wishlist-tabs-wrapper" class="hidden mb-4 md:mb-6 border-b border-app-border">
+        <ul
+          id="wishlist-tabs"
+          class="grid grid-cols-2 w-full -mb-px text-xs md:text-sm font-semibold text-center"
+          data-tabs-toggle="#wishlist-tabs-panels"
+          data-tabs-active-classes="text-blue-400 border-blue-500"
+          data-tabs-inactive-classes="text-slate-400 border-transparent hover:text-white hover:border-slate-700"
+          role="tablist"
+        >
+          <li role="presentation" class="w-full">
+            <button
+              id="wishlist-tab-movies"
+              data-tabs-target="#wishlist-panel-movies"
+              type="button"
+              role="tab"
+              aria-controls="wishlist-panel-movies"
+              aria-selected="true"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 border-b-2 rounded-t-lg transition-all"
+            >
+              <i data-lucide="film" class="w-4 h-4"></i>
+              <span>Filmler</span>
+              <span id="wishlist-tab-movies-count" class="text-[11px] bg-blue-500/20 text-blue-300 font-semibold px-2 py-0.5 rounded-full">0</span>
+            </button>
+          </li>
+          <li role="presentation" class="w-full">
+            <button
+              id="wishlist-tab-series"
+              data-tabs-target="#wishlist-panel-series"
+              type="button"
+              role="tab"
+              aria-controls="wishlist-panel-series"
+              aria-selected="false"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 border-b-2 rounded-t-lg transition-all"
+            >
+              <i data-lucide="tv" class="w-4 h-4"></i>
+              <span>Diziler</span>
+              <span id="wishlist-tab-series-count" class="text-[11px] bg-slate-800 text-slate-400 font-semibold px-2 py-0.5 rounded-full">0</span>
+            </button>
+          </li>
+        </ul>
+        <div id="wishlist-tabs-panels" class="sr-only" aria-hidden="true">
+          <div id="wishlist-panel-movies" role="tabpanel" aria-labelledby="wishlist-tab-movies"></div>
+          <div id="wishlist-panel-series" role="tabpanel" aria-labelledby="wishlist-tab-series" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- ================= 1. LİSTE GÖRÜNÜMÜ ================= -->
+      <section id="view-list" class="space-y-4 md:space-y-6">
+        <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 border-b border-app-border/60 pb-3 md:pb-5">
+          <div class="min-w-0">
+            <h2 id="view-title" class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">Tüm Filmler</h2>
+            <p id="view-subtitle" class="text-xs md:text-sm text-slate-400 mt-0.5 md:mt-1">Koleksiyonundaki tüm yapımları burada görebilirsin.</p>
+          </div>
+          <div class="text-xs md:text-sm font-semibold text-slate-400 flex flex-wrap items-center gap-2 sm:gap-2.5 flex-shrink-0">
+
+            <!-- KOŞULLU SIFIRLA BUTONU (Yalnızca aktif filtre veya varsayılan dışı sıralamada görünür) -->
+            <button
+              id="reset-filters-btn"
+              type="button"
+              onclick="resetAllFilters()"
+              class="hidden inline-flex items-center gap-1.5 px-3 md:px-3.5 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-medium bg-app-sidebar/60 border border-app-border/70 text-slate-400 hover:text-white hover:bg-slate-800/70 hover:border-slate-700 transition-all"
+              title="Tüm filtreleri ve sıralamayı sıfırla"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              <span>Sıfırla</span>
+            </button>
+
+            <!-- 1. SIRALA AÇILIR MENÜSÜ -->
+            <div id="sort-control-wrapper" class="relative flex-shrink-0">
+              <button
+                id="sort-dropdown-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="sort-popover"
+                onclick="toggleControlPopover('sort')"
+                class="inline-flex items-center justify-between gap-2 px-3.5 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold bg-app-sidebar border border-app-border text-slate-200 hover:bg-app-hover hover:text-white hover:border-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-all"
+              >
+                <span class="inline-flex items-center gap-2">
+                  <i data-lucide="arrow-up-down" class="w-4 h-4 text-blue-400"></i>
+                  <span id="sort-btn-label">Sırala</span>
+                </span>
+              </button>
+
+              <div id="sort-popover" role="menu" aria-labelledby="sort-dropdown-btn" class="control-popover hidden w-64 max-w-[calc(100vw-1.75rem)] text-left font-normal">
+                <div class="px-3.5 py-2.5 border-b border-app-border/80 bg-app-bg/60">
+                  <div class="flex items-center gap-1.5 text-slate-400 font-semibold text-[11px] uppercase tracking-wider">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span>Sıralama</span>
+                  </div>
+                </div>
+                <ul id="sort-options-list" class="p-2 space-y-1 text-xs"></ul>
+              </div>
+            </div>
+
+            <!-- 2. PUAN FİLTRESİ AÇILIR MENÜSÜ -->
+            <div id="rating-control-wrapper" class="relative flex-shrink-0">
+              <button
+                id="rating-dropdown-btn"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="rating-popover"
+                onclick="toggleControlPopover('rating')"
+                class="inline-flex items-center justify-between gap-2 px-3.5 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold bg-app-sidebar border border-app-border text-slate-200 hover:bg-app-hover hover:text-white hover:border-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-all"
+              >
+                <span class="inline-flex items-center gap-2">
+                  <i data-lucide="star" class="w-4 h-4 text-amber-400"></i>
+                  <span id="rating-btn-label">Puan</span>
+                </span>
+              </button>
+
+              <div id="rating-popover" role="dialog" aria-labelledby="rating-dropdown-btn" class="control-popover hidden w-72 max-w-[calc(100vw-1.75rem)] text-left font-normal">
+                <div class="p-3 border-b border-app-border/80 bg-app-bg/60 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5 text-slate-400 font-semibold text-[11px] uppercase tracking-wider">
+                      <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
+                      <span>Puan Filtresi</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="clear-rating-filter-btn"
+                      onclick="setRatingFilter('all')"
+                      class="hidden text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition"
+                    >
+                      Sıfırla
+                    </button>
+                  </div>
+                  <div id="rating-source-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-app-sidebar border border-app-border">
+                    <button type="button" id="rating-tab-user" onclick="setRatingSource('user')" class="py-1.5 rounded-lg text-xs font-semibold transition">Puanım</button>
+                    <button type="button" id="rating-tab-imdb" onclick="setRatingSource('imdb')" class="py-1.5 rounded-lg text-xs font-semibold transition">IMDb</button>
+                  </div>
+                </div>
+                <div id="rating-chips-container" class="p-3 grid grid-cols-3 gap-2"></div>
+                <form onsubmit="applyCustomRatingInput(event)" class="px-3 pb-3 pt-2 border-t border-app-border/70 space-y-1.5">
+                  <label for="rating-custom-input" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Özel Değer / Aralık</label>
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      id="rating-custom-input"
+                      placeholder="Örn: 7-9, 6+, 5"
+                      autocomplete="off"
+                      spellcheck="false"
+                      class="flex-1 min-w-0 bg-app-bg border border-app-border rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 tabular-nums"
+                    >
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition shrink-0">Uygula</button>
+                  </div>
+                  <p id="rating-custom-error" class="hidden text-[11px] text-rose-400"></p>
+                </form>
+              </div>
+            </div>
+
+            <!-- 3. TÜRLER AÇILIR PENCERESİ (Flowbite Dropdown) -->
+            <div class="relative flex-shrink-0">
+              <button
+                id="genresDropdownButton"
+                data-dropdown-toggle="genresDropdown"
+                data-dropdown-placement="bottom-end"
+                data-dropdown-offset-distance="8"
+                type="button"
+                class="inline-flex items-center justify-between gap-2 px-3.5 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold bg-app-sidebar border border-app-border text-slate-200 hover:bg-app-hover hover:text-white hover:border-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-all"
+              >
+                <span class="inline-flex items-center gap-2">
+                  <i data-lucide="tag" class="w-4 h-4 text-blue-400"></i>
+                  <span>Türler</span>
+                </span>
+                <span id="genres-active-badge" class="hidden text-[11px] bg-blue-500/20 text-blue-300 border border-blue-500/30 font-semibold px-2 py-0.5 rounded-full max-w-[110px] truncate"></span>
+              </button>
+
+              <!-- Flowbite Dropdown Penceresi -->
+              <div
+                id="genresDropdown"
+                class="z-30 hidden w-72 sm:w-80 max-w-[calc(100vw-1.75rem)] bg-app-sidebar border border-app-border rounded-2xl shadow-2xl overflow-hidden text-left font-normal"
+              >
+                <div class="p-3 border-b border-app-border/80 bg-app-bg/60">
+                  <div class="flex items-center justify-between mb-2 px-0.5">
+                    <div class="flex items-center gap-1.5 text-slate-400 font-semibold text-[11px] uppercase tracking-wider">
+                      <i data-lucide="tag" class="w-3.5 h-3.5 text-blue-400"></i>
+                      <span>Türler</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="clear-genre-filter-btn"
+                      onclick="event.stopPropagation(); filterByTag(null)"
+                      class="hidden text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition"
+                    >
+                      Sıfırla
+                    </button>
+                  </div>
+                  <label for="genre-dropdown-search" class="sr-only">Türlerde ara</label>
+                  <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
+                    <input
+                      type="text"
+                      id="genre-dropdown-search"
+                      placeholder="Türlerde ara..."
+                      autocomplete="off"
+                      spellcheck="false"
+                      oninput="filterGenreDropdownList(this.value)"
+                      class="w-full bg-app-bg border border-app-border rounded-xl pl-9 pr-8 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    >
+                    <button
+                      type="button"
+                      id="clear-genre-search-btn"
+                      onclick="event.stopPropagation(); clearGenreDropdownSearch()"
+                      class="hidden absolute right-2.5 text-slate-500 hover:text-slate-300"
+                      aria-label="Tür aramasını temizle"
+                    >
+                      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <ul
+                  id="genres-dropdown-list"
+                  class="max-h-72 p-2.5 space-y-1.5 overflow-y-auto text-xs text-slate-200 smooth-scroll"
+                  aria-labelledby="genresDropdownButton"
+                ></ul>
+              </div>
+            </div>
+            <span class="text-slate-600 hidden sm:inline">|</span>
+            <span id="media-badge-count" class="inline-flex items-center px-3.5 md:px-4 py-2 md:py-2.5 bg-app-sidebar rounded-xl border border-app-border text-xs md:text-sm font-semibold text-slate-300 shadow-sm">0 film</span>
+          </div>
+        </div>
+
+        <!-- MASAÜSTÜ TABLO GÖRÜNÜMÜ (Masaüstünde Birebir Aynı) -->
+        <div class="hidden md:block overflow-x-auto rounded-2xl border border-app-border/80 bg-app-sidebar/40 shadow-xl">
+          <table class="w-full text-left text-sm border-collapse min-w-[740px]">
+            <thead>
+              <tr class="border-b border-app-border bg-app-sidebar/80 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <th class="py-3.5 px-4 col-poster">Afiş</th>
+                <th id="th-title-col" class="py-3.5 px-4 col-title">Film Adı & Yıl</th>
+                <th id="th-creator-col" class="py-3.5 px-4 col-creator">Yönetmen / Yapımcı</th>
+                <th class="py-3.5 px-4 col-tags">Etiketler / Türler</th>
+                <th id="th-rating-col" class="py-3.5 px-4 col-rating text-center whitespace-nowrap">Puanım</th>
+                <th class="py-3.5 px-4 col-imdb text-center whitespace-nowrap">IMDb</th>
+                <th class="py-3.5 px-4 col-actions text-center whitespace-nowrap">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="media-table-body" class="divide-y divide-app-border/60"></tbody>
+          </table>
+        </div>
+
+        <!-- MOBİL KART GÖRÜNÜMÜ (Dikeyde Tek Sütun, Yatayda 2 Sütun Grid) -->
+        <div id="media-mobile-cards" class="grid grid-cols-1 landscape:grid-cols-2 gap-3.5 md:hidden"></div>
+      </section>
+
+      <!-- ================= 2. GALERİ GÖRÜNÜMÜ ================= -->
+      <section id="view-gallery" class="hidden space-y-5 md:space-y-6">
+
+        <!-- ÜSTTEKİ LİSTEYE DÖN / GERİ BUTONU -->
+        <div class="flex items-center justify-between pb-1">
+          <button type="button" onclick="goBackToList()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-app-sidebar border border-app-border text-xs md:text-sm font-semibold text-slate-300 hover:text-white hover:border-slate-600 hover:bg-app-hover active:scale-95 transition shadow-sm">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-blue-400"></i>
+            <span>Listeye Dön</span>
+          </button>
+        </div>
+
+        <div id="gallery-container"></div>
+        <div class="pt-4 md:pt-6 border-t border-app-border">
+          <div class="flex items-center justify-between mb-3 px-1">
+            <h4 id="gallery-strip-title" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Koleksiyondaki Diğer Yapımlar</h4>
+            <span class="text-[11px] md:text-xs text-slate-500">Tıklayarak inceleyebilirsin</span>
+          </div>
+          <div id="gallery-strip" class="flex gap-2.5 md:gap-3.5 overflow-x-auto p-1 pb-3 items-center smooth-scroll"></div>
+        </div>
+      </section>
+
+      <!-- ================= 3. HAFTANIN TRENDLERİ VİTRİNİ ================= -->
+      <section id="view-trending" class="hidden space-y-5 md:space-y-6">
+        <div class="flex items-center justify-between gap-3 border-b border-app-border/60 pb-3 md:pb-5">
+          <div class="min-w-0">
+            <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">Haftanın Trendleri</h2>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5 md:mt-1">TMDB üzerinde bu hafta öne çıkan filmleri keşfedip tek tıkla istek listene ekleyebilirsin.</p>
+          </div>
+          <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <button type="button" id="trending-refresh-btn" onclick="fetchTrendingMovies(true)" class="inline-flex items-center gap-2 px-3.5 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-semibold bg-app-sidebar border border-app-border text-slate-200 hover:bg-app-hover hover:text-white hover:border-slate-700 transition-all shadow-sm">
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-400"></i>
+              <span class="hidden sm:inline">Yenile</span>
+            </button>
+            <span id="trending-badge-count" class="inline-flex items-center px-3.5 md:px-4 py-2 md:py-2.5 bg-app-sidebar rounded-xl border border-app-border text-xs md:text-sm font-semibold text-slate-300 shadow-sm">0 film</span>
+          </div>
+        </div>
+
+        <div id="trending-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= FİLM / DİZİ EKLE VE DÜZENLE MODALI ================= -->
+  <div id="item-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading" aria-hidden="true" tabindex="-1" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-4 md:space-y-5 smooth-scroll">
+
+      <!-- Modal Başlık ve Kapat Butonu -->
+      <div class="flex items-center justify-between border-b border-app-border pb-3 sm:pb-4">
+        <div class="flex items-center gap-2.5">
+          <i id="modal-heading-icon" data-lucide="plus-circle" class="w-5 h-5 text-blue-400"></i>
+          <h3 id="modal-heading" class="text-base sm:text-lg font-bold text-white">Yeni Ekle</h3>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="modal-status" role="status" aria-live="polite" class="hidden text-sm text-amber-300"></p>
+
+      <!-- 2 Aşamalı İlerleme Çubuğu -->
+      <div id="modal-step-indicator" class="flex items-center justify-center gap-3 bg-app-bg/60 p-2 sm:p-2.5 rounded-xl border border-app-border/80">
+        <div id="step-badge-1" class="flex items-center gap-2 text-xs font-bold text-blue-400">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] shadow-sm">1</span>
+          <span id="step-1-title">Yapımı bul</span>
+        </div>
+        <div class="w-8 sm:w-10 h-0.5 bg-slate-700/80"></div>
+        <div id="step-badge-2" class="flex items-center gap-2 text-xs font-medium text-slate-500">
+          <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-[10px]">2</span>
+          <span>Puanını ve notunu ekle</span>
+        </div>
+      </div>
+
+      <!-- 1. AŞAMA: KATALOG ARAMA -->
+      <div id="modal-step-1" class="space-y-4">
+        <div class="bg-blue-950/20 border border-blue-500/30 rounded-xl p-4 sm:p-5 space-y-3">
+          <label for="omdb-search-input" class="block text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span id="catalog-provider-label">Film ara</span>
+          </label>
+          <p id="omdb-step1-desc" class="text-xs text-slate-400">Eklemek istediğin adı yaz, ardından doğru yapımı seç.</p>
+
+          <div class="relative">
+            <div class="catalog-search-row">
+            <div class="relative flex items-center">
+              <i data-lucide="search" class="w-4 h-4 text-blue-400/70 absolute left-3.5 pointer-events-none"></i>
+              <input
+                type="text"
+                id="omdb-search-input"
+                aria-label="Film veya dizi adıyla katalogda ara"
+                aria-controls="omdb-dropdown"
+                aria-expanded="false"
+                placeholder="Aramak için yazın..."
+                autocomplete="off"
+                spellcheck="false"
+                class="w-full bg-app-bg border border-blue-500/30 rounded-lg pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+              >
+              <div id="omdb-spinner" class="absolute right-3.5 hidden">
+                <i data-lucide="loader-2" class="w-4 h-4 text-blue-400 animate-spin"></i>
+              </div>
+            </div>
+              <button id="catalog-search-button" type="button" class="px-4 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition">Ara</button>
+            </div>
+
+            <!-- Katalog sonuçları -->
+            <div id="omdb-dropdown" aria-label="Katalog arama sonuçları" class="hidden mt-2 bg-[#0a1020] border border-blue-500/40 rounded-xl shadow-2xl max-h-64 sm:max-h-72 overflow-y-auto smooth-scroll"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1 px-1">
+          <button type="button" onclick="closeModal()" class="px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition">İptal</button>
+          <button type="button" onclick="skipToStep2Manual()" class="px-4 py-2.5 rounded-xl border border-app-border text-sm text-blue-300 hover:bg-slate-800 font-semibold flex items-center gap-1.5 transition">
+            <span>Elle ekle</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. AŞAMA: DETAY, PUAN VE NOT FORMU -->
+      <form id="item-form" onsubmit="handleFormSubmit(event)" class="space-y-4 hidden">
+        <input type="hidden" id="form-imdbID">
+        <input type="hidden" id="form-poster">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          <div>
+            <label for="form-title" id="lbl-form-title" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Adı</label>
+            <input type="text" id="form-title" required autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="form-year" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Yıl</label>
+              <input type="text" id="form-year" autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label for="form-runtime" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Süre / Sezon</label>
+              <input type="text" id="form-runtime" placeholder="148 dk veya 5 Sezon" autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Kullanıcı Puanı Slider -->
+        <div id="rating-field-group" class="bg-app-bg p-3.5 sm:p-4 rounded-xl border border-app-border">
+          <div class="flex items-center justify-between mb-2">
+            <label for="form-rating" class="text-xs font-semibold text-slate-400 uppercase">Kullanıcı Puanım (1 - 10)</label>
+            <span id="rating-val-display" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/40">
+              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+              <span id="rating-val-number">9</span>/10
+            </span>
+          </div>
+          <input type="range" id="form-rating" min="1" max="10" value="9" step="1" oninput="updateRatingDisplay(this.value)" class="w-full accent-amber-500 cursor-pointer h-2 bg-slate-800 rounded-lg">
+        </div>
+
+        <!-- Kişisel Notlar -->
+        <div>
+          <label for="form-notes" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kişisel Notlar</label>
+          <textarea id="form-notes" rows="3" placeholder="Bu yapım hakkında şahsi notlarınız..." autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500 leading-relaxed"></textarea>
+        </div>
+
+        <!-- Özel Etiketler -->
+        <div>
+          <label for="tag-input" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Özel Etiketler</label>
+          <div class="flex items-center gap-2 mb-2">
+            <input
+              type="text"
+              id="tag-input"
+              placeholder="Yeni etiket (Enter ile ekleyin)..."
+              autocomplete="off"
+              spellcheck="false"
+              class="flex-1 bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+              onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addCustomTag(); }"
+            >
+            <button type="button" onclick="addCustomTag()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-xl transition">Ekle</button>
+          </div>
+          <div id="modal-tags-container" class="flex flex-wrap gap-2 min-h-[32px] p-2 bg-app-bg/50 rounded-xl border border-app-border/60"></div>
+        </div>
+
+        <details class="catalog-extra-details">
+          <summary>Oyuncular, özet ve diğer bilgiler</summary>
+          <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div>
+              <label for="form-director" id="lbl-form-director" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Yönetmen / Yapımcı</label>
+              <input type="text" id="form-director" autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label for="form-imdb-rating" class="block text-xs font-semibold text-slate-400 uppercase mb-1">IMDb Puanı</label>
+              <input type="text" id="form-imdb-rating" placeholder="8.6" autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+
+          <div>
+            <label for="form-actors" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Oyuncular</label>
+            <input type="text" id="form-actors" placeholder="Virgülle ayırın" autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          </div>
+
+          <div>
+            <label for="form-plot" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Konu / Özet</label>
+            <textarea id="form-plot" rows="3" spellcheck="false" autocomplete="off" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500 leading-relaxed"></textarea>
+          </div>
+
+
+          </div>
+        </details>
+
+        <!-- Butonlar -->
+        <div class="modal-actions flex flex-wrap items-center justify-between gap-2 border-t border-app-border">
+          <button type="button" id="btn-back-step1" onclick="goToStep(1)" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span id="btn-back-text">Aramaya dön</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto justify-end">
+            <button type="button" onclick="closeModal()" class="px-3 sm:px-5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition">İptal</button>
+            <button type="submit" id="form-submit-btn" class="px-4 sm:px-6 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 transition">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Kaydet</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ================= KEŞİF MODALI (NE İZLESEM / BENİ ŞAŞIRT) ================= -->
+  <div id="discovery-modal" role="dialog" aria-modal="true" aria-labelledby="discovery-modal-heading" aria-hidden="true" tabindex="-1" onclick="if(event.target === this) closeDiscoveryModal()" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-4 md:space-y-5 smooth-scroll">
+      <div class="flex items-center justify-between border-b border-app-border pb-3 sm:pb-4">
+        <div class="flex items-center gap-2.5">
+          <i id="discovery-modal-icon" data-lucide="help-circle" class="w-5 h-5 text-blue-400"></i>
+          <div>
+            <h3 id="discovery-modal-heading" class="text-base sm:text-lg font-bold text-white leading-tight">Ne İzlesem</h3>
+            <p id="discovery-modal-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeDiscoveryModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="discovery-modal-status" role="status" aria-live="polite" class="hidden text-xs sm:text-sm text-amber-300 bg-app-bg/60 border border-app-border rounded-xl p-3"></p>
+
+      <div id="discovery-modal-body" class="min-h-[160px]"></div>
+
+      <div id="discovery-modal-actions" class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-app-border"></div>
+    </div>
+  </div>
+
+  <!-- ================= YILLIK HEDEF MODALI ================= -->
+  <div id="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-modal-heading" aria-hidden="true" tabindex="-1" onclick="if(event.target === this) closeUtilityModal('goal-modal')" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-md shadow-2xl p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-app-border pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="target" class="w-5 h-5 text-blue-400"></i>
+          <div>
+            <h3 id="goal-modal-heading" class="text-base font-bold text-white leading-tight">Yıllık İzleme Hedefi</h3>
+            <p id="goal-modal-subtitle" class="text-xs text-slate-400 mt-0.5">Yeni izlenen yapımlar sayaca otomatik eklenir.</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeUtilityModal('goal-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="goal-modal-status" role="status" aria-live="polite" class="hidden text-xs text-amber-300 bg-app-bg/60 border border-app-border rounded-xl p-2.5"></p>
+
+      <form id="goal-form" onsubmit="handleGoalSubmit(event)" class="space-y-4">
+        <div class="bg-app-bg/60 border border-app-border/80 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Güncel İlerleme</span>
+            <span id="goal-modal-summary" class="font-semibold text-white tabular-nums">0 / 50 (%0)</span>
+          </div>
+          <div class="goal-track">
+            <div id="goal-modal-bar" class="goal-fill" style="width: 0%"></div>
+          </div>
+          <p id="goal-modal-recorded-hint" class="text-[11px] text-slate-500">Bu yıl otomatik kaydedilen: 0 yapım</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goal-target-input" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Yıllık Hedef</label>
+            <input type="number" id="goal-target-input" min="1" max="1000" required class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label for="goal-base-input" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Başlangıç Sayacı</label>
+            <input type="number" id="goal-base-input" min="0" max="10000" required class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white tabular-nums focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Başlangıç sayacı, bu özellikten önce yıl içinde izlediğin yapımları manuel olarak eklemen içindir.</p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-app-border">
+          <button type="button" onclick="closeUtilityModal('goal-modal')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition">İptal</button>
+          <button type="submit" id="goal-submit-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Kaydet</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= İSTATİSTİKLER MODALI ================= -->
+  <div id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-modal-heading" aria-hidden="true" tabindex="-1" onclick="if(event.target === this) closeUtilityModal('stats-modal')" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div style="max-height: 86vh;" class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between border-b border-app-border px-4 sm:px-6 py-4 flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="bar-chart-2" class="w-5 h-5 text-blue-400"></i>
+          <div>
+            <h3 id="stats-modal-heading" class="text-base sm:text-lg font-bold text-white leading-tight">Arşiv İstatistikleri</h3>
+            <p class="text-xs text-slate-400 mt-0.5">İzlediğin film ve dizilere göre kişisel koleksiyon özetin.</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeUtilityModal('stats-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="stats-modal-body" class="p-4 sm:p-6 overflow-y-auto smooth-scroll space-y-5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ================= YEDEKLE VE GERİ YÜKLE MODALI ================= -->
+  <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-heading" aria-hidden="true" tabindex="-1" onclick="if(event.target === this) closeUtilityModal('backup-modal')" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-5 smooth-scroll">
+      <div class="flex items-center justify-between border-b border-app-border pb-3 sm:pb-4">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="download" class="w-5 h-5 text-blue-400"></i>
+          <div>
+            <h3 id="backup-modal-heading" class="text-base sm:text-lg font-bold text-white leading-tight">Yedekle ve Geri Yükle</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Arşivini, istek listeni, notlarını ve yıllık hedeflerini güvenle sakla.</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeUtilityModal('backup-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="backup-modal-status" role="status" aria-live="polite" class="hidden text-xs sm:text-sm text-amber-300 bg-app-bg/60 border border-app-border rounded-xl p-3"></p>
+
+      <!-- Dışa Aktar -->
+      <div class="bg-app-bg/60 border border-app-border/80 rounded-xl p-4 space-y-3">
+        <div>
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Dışa Aktar</h4>
+          <p class="text-xs text-slate-400 mt-1">Tüm koleksiyonun (filmler, diziler, istek listesi, kişisel notlar ve yıllık hedef) tarih damgalı olarak indirilir.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="downloadBackup('json')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Tam Yedek (.json)</span>
+          </button>
+          <button type="button" onclick="downloadBackup('csv')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-app-border transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Tablo Olarak (.csv)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Geri Yükle -->
+      <div class="bg-app-bg/60 border border-app-border/80 rounded-xl p-4 space-y-3">
+        <div>
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Geri Yükle (.json)</h4>
+          <p class="text-xs text-slate-400 mt-1">FilmTrack tarafından dışa aktarılan bir <code class="text-slate-300">.json</code> yedek dosyasını seçerek geri yükleyebilirsin.</p>
+        </div>
+
+        <input type="file" id="backup-file-input" accept=".json,application/json" onchange="handleBackupFileSelect(event)" class="w-full text-xs text-slate-300 bg-app-sidebar border border-app-border rounded-xl p-2 cursor-pointer">
+
+        <div id="backup-file-preview" class="hidden rounded-xl border border-app-border/80 bg-app-sidebar/80 p-3 text-xs text-slate-300 space-y-1"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-start gap-2 p-2.5 rounded-xl border border-app-border bg-app-sidebar/60 cursor-pointer hover:border-slate-700 transition">
+            <input type="radio" name="restore-mode" value="merge" checked class="mt-0.5 accent-amber-500">
+            <div>
+              <div class="text-xs font-semibold text-white">Birleştir</div>
+              <div class="text-[11px] text-slate-400">Mevcut kayıtları korur, eksikleri ekler.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2 p-2.5 rounded-xl border border-app-border bg-app-sidebar/60 cursor-pointer hover:border-slate-700 transition">
+            <input type="radio" name="restore-mode" value="overwrite" class="mt-0.5 accent-amber-500">
+            <div>
+              <div class="text-xs font-semibold text-rose-300">Üzerine Yaz</div>
+              <div class="text-[11px] text-slate-400">Mevcut veriyi yedekle değiştirir.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button type="button" id="backup-restore-btn" onclick="executeBackupRestore()" disabled class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition disabled:opacity-60">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Yedeği Geri Yükle</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HAKKINDA VE VERİ KAYNAKLARI MODALI ================= -->
+  <div id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-heading" aria-hidden="true" tabindex="-1" onclick="if(event.target === this) closeUtilityModal('about-modal')" class="fixed inset-0 bg-[#050811]/90 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-app-sidebar border border-app-border rounded-t-3xl sm:rounded-2xl w-full max-w-md shadow-2xl p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-app-border pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="info" class="w-5 h-5 text-blue-400"></i>
+          <h3 id="about-modal-heading" class="text-base font-bold text-white">Hakkında ve Veri Kaynakları</h3>
+        </div>
+        <button type="button" aria-label="Pencereyi kapat" onclick="closeUtilityModal('about-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p class="text-slate-400">FilmTrack, izlediğin ve izlemek istediğin film ve dizileri sade bir arayüzle takip etmen için tasarlanmış kişisel arşiv uygulamasıdır.</p>
+        <div class="bg-app-bg/60 border border-app-border/80 rounded-xl p-3.5 space-y-3 text-xs text-slate-400">
+          <p>Katalog bilgileri: <a class="underline text-blue-300 hover:text-white" href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>.</p>
+          <div id="tmdb-attribution" class="hidden pt-2 border-t border-app-border/60 space-y-2">
+            <a class="inline-block" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database">
+              <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="TMDB" width="100" height="24" loading="lazy">
+            </a>
+            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-app-border">
+        <button type="button" onclick="closeUtilityModal('about-modal')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT MOTORU -->
+  <script src="{{ asset_url('app.js') }}" defer></script>
+</body>
+</html>
