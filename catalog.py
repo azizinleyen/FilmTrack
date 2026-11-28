@@ -497,9 +497,16 @@ class CatalogClient:
 
     @staticmethod
     def _tmdb_poster(value, size="w185"):
-        if not isinstance(value, str) or not re.fullmatch(r"/[A-Za-z0-9._-]+\.(?:jpg|png)", value):
+        if not isinstance(value, str):
             return "N/A"
-        return f"https://image.tmdb.org/t/p/{size}{value}"
+        cleaned = value.strip()
+        if not cleaned:
+            return "N/A"
+        if not cleaned.startswith("/"):
+            cleaned = "/" + cleaned
+        if not re.fullmatch(r"/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)", cleaned, re.IGNORECASE):
+            return "N/A"
+        return f"https://image.tmdb.org/t/p/{size}{cleaned}"
 
     def search(self, query, media_type="movie", page=1):
         if media_type not in ("movie", "series"):
@@ -641,19 +648,82 @@ class CatalogClient:
         result["display_title"] = chosen_title
         return result
 
+    @classmethod
+    def _tmdb_image_posters(cls, data, size="w500", limit=4):
+        images = data.get("images")
+        if not isinstance(images, dict):
+            return []
+        posters = images.get("posters")
+        if not isinstance(posters, list):
+            return []
+        lang_rank = {"tr": 0, "en": 1, None: 2, "": 2}
+        ranked = []
+        for item in posters:
+            if not isinstance(item, dict):
+                continue
+            url = cls._tmdb_poster(item.get("file_path"), size)
+            if url == "N/A":
+                continue
+            iso = item.get("iso_639_1")
+            iso_key = iso.casefold() if isinstance(iso, str) else None
+            try:
+                votes = int(item.get("vote_count") or 0)
+            except (TypeError, ValueError):
+                votes = 0
+            try:
+                avg = float(item.get("vote_average") or 0.0)
+            except (TypeError, ValueError):
+                avg = 0.0
+            ranked.append((lang_rank.get(iso_key, 3), -votes, -avg, url))
+        ranked.sort(key=lambda entry: (entry[0], entry[1], entry[2]))
+        urls = []
+        seen = set()
+        for _, _, _, url in ranked:
+            if url not in seen:
+                seen.add(url)
+                urls.append(url)
+                if len(urls) >= limit:
+                    break
+        return urls
+
     def _tmdb_movie_detail_raw(self, tmdb_id):
-        key = ("tmdb", "movie_detail_raw", int(tmdb_id), "tr-TR")
+        key = ("tmdb", "movie_detail_raw", int(tmdb_id), "tr-TR", "v2")
         cached = self.cache.get(key)
         if cached is not None:
             return cached
-        data = self._tmdb(f"movie/{int(tmdb_id)}", {
-            "language": "tr-TR",
-            "append_to_response": "external_ids,credits,translations",
-        })
+        try:
+            data = self._tmdb(f"movie/{int(tmdb_id)}", {
+                "language": "tr-TR",
+                "append_to_response": "external_ids,credits,translations,images",
+                "include_image_language": "tr,en,null",
+            })
+        except CatalogError as error:
+            if error.code != "catalog_invalid":
+                raise
+            data = self._tmdb(f"movie/{int(tmdb_id)}", {
+                "language": "tr-TR",
+                "append_to_response": "external_ids,credits,translations",
+            })
         self.cache.put(key, data, 12 * 3600)
         return data
 
-    def _build_tmdb_movie_record(self, data, tmdb_id):
+    def _tmdb_english_poster_fallback(self, tmdb_id):
+        key = ("tmdb", "movie_en_poster", int(tmdb_id))
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        poster_url = ""
+        try:
+            en_data = self._tmdb(f"movie/{int(tmdb_id)}", {"language": "en-US"})
+            candidate = self._tmdb_poster(en_data.get("poster_path"), "w500")
+            if candidate != "N/A":
+                poster_url = candidate
+        except CatalogError:
+            pass
+        self.cache.put(key, poster_url, 12 * 3600)
+        return poster_url
+
+    def _build_tmdb_movie_record(self, data, tmdb_id, fallback_poster=""):
         external_ids = _object(data.get("external_ids"))
         raw_imdb = external_ids.get("imdb_id") or data.get("imdb_id")
         imdb_id = raw_imdb if isinstance(raw_imdb, str) and IMDB_ID.fullmatch(raw_imdb) else f"custom_tmdb_{int(tmdb_id)}"
@@ -676,9 +746,25 @@ class CatalogClient:
         overview = overview_tr or _tmdb_english_overview(data)
         tags = normalize_tags([_text(x.get("name")) for x in genres])
         score = _format_vote_average(data.get("vote_average"))
-        poster_url = self._tmdb_poster(data.get("poster_path"), "w500")
-        if poster_url == "N/A":
-            poster_url = ""
+
+        poster_candidates = []
+
+        def add_poster(url):
+            clean = safe_poster_url(url)
+            if clean and clean not in poster_candidates:
+                poster_candidates.append(clean)
+
+        add_poster(self._tmdb_poster(data.get("poster_path"), "w500"))
+        add_poster(fallback_poster)
+        for url in self._tmdb_image_posters(data, "w500", limit=4):
+            add_poster(url)
+        if data.get("poster_path"):
+            add_poster(self._tmdb_poster(data.get("poster_path"), "w342"))
+        if not poster_candidates:
+            add_poster(self._tmdb_english_poster_fallback(tmdb_id))
+
+        poster_url = poster_candidates[0] if poster_candidates else ""
+        poster_fallbacks = poster_candidates[1:6]
         return {
             "tmdb_id": int(tmdb_id),
             "imdbID": imdb_id,
@@ -697,25 +783,39 @@ class CatalogClient:
             "overview": overview,
             "plot": overview,
             "poster": poster_url,
+            "poster_fallbacks": poster_fallbacks,
         }
+
+    def _enrich_tmdb_record_from_omdb(self, record, include_metadata=False):
+        if not self.omdb_key or not IMDB_ID.fullmatch(record["imdbID"]):
+            return record
+        try:
+            base = self.omdb_detail(record["imdbID"])
+        except CatalogError:
+            return record
+        if base.get("Response") != "True":
+            return record
+        if include_metadata:
+            if base.get("imdbRating") not in (None, "", "N/A"):
+                record["imdb_rating"] = base["imdbRating"]
+            if base.get("Runtime") not in (None, "", "N/A"):
+                record["runtime_raw"] = _format_turkish_runtime(base["Runtime"])
+        omdb_poster = safe_poster_url(base.get("Poster"))
+        if omdb_poster:
+            existing = [record["poster"], *record.get("poster_fallbacks", [])]
+            record["poster"] = omdb_poster
+            record["poster_fallbacks"] = list(dict.fromkeys(
+                u for u in existing if u and u != omdb_poster
+            ))[:5]
+        return record
 
     def movie_for_wishlist(self, tmdb_id):
         if not self.tmdb_enabled:
             raise CatalogError("TMDB servisi yapılandırılmamış.", "tmdb_not_configured", 503)
         data = self._tmdb_movie_detail_raw(tmdb_id)
         record = self._build_tmdb_movie_record(data, tmdb_id)
-        # Try enriching IMDb rating from OMDb when configured and real IMDb ID exists.
-        if self.omdb_key and IMDB_ID.fullmatch(record["imdbID"]):
-            try:
-                base = self.omdb_detail(record["imdbID"])
-                if base.get("Response") == "True":
-                    if base.get("imdbRating") not in (None, "", "N/A"):
-                        record["imdb_rating"] = base["imdbRating"]
-                    if base.get("Runtime") not in (None, "", "N/A"):
-                        record["runtime_raw"] = _format_turkish_runtime(base["Runtime"])
-            except CatalogError:
-                pass
-        return record
+        # Try enriching IMDb rating, runtime and poster from OMDb when configured and real IMDb ID exists.
+        return self._enrich_tmdb_record_from_omdb(record, include_metadata=True)
 
     def discover_curated_page(self, page=1):
         if not self.tmdb_enabled:
@@ -776,6 +876,7 @@ class CatalogClient:
         all_pages = list(range(1, max_page + 1))
         random.shuffle(all_pages)
         pages_to_try = all_pages[:8]
+        fallback_record = None
 
         for page_num in pages_to_try:
             page_data = first_page if page_num == 1 else self.discover_curated_page(page_num)
@@ -786,11 +887,24 @@ class CatalogClient:
             random.shuffle(candidates)
             for candidate in candidates[:5]:
                 detail_raw = self._tmdb_movie_detail_raw(candidate["tmdb_id"])
-                record = self._build_tmdb_movie_record(detail_raw, candidate["tmdb_id"])
+                record = self._build_tmdb_movie_record(
+                    detail_raw,
+                    candidate["tmdb_id"],
+                    fallback_poster=candidate.get("poster", ""),
+                )
                 if record["imdbID"] in exclude_imdb or title_excluded(record):
                     exclude_tmdb.add(candidate["tmdb_id"])
                     continue
+                self._enrich_tmdb_record_from_omdb(record, include_metadata=False)
+                if not record["poster"]:
+                    if fallback_record is None:
+                        fallback_record = record
+                    exclude_tmdb.add(candidate["tmdb_id"])
+                    continue
                 return record
+
+        if fallback_record is not None:
+            return fallback_record
 
         raise CatalogError("Havuzdaki tüm seçkin filmler zaten arşivinde veya istek listende görünüyor.", "no_candidates", 404)
 

@@ -2650,9 +2650,28 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       }
     }
 
+    function surprisePosterCandidates(movie) {
+      const seen = new Set();
+      const urls = [];
+      const add = value => {
+        const clean = safePosterUrl(value);
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          urls.push(clean);
+        }
+      };
+      add(movie?.poster_local);
+      add(movie?.poster);
+      if (Array.isArray(movie?.poster_fallbacks)) {
+        movie.poster_fallbacks.forEach(add);
+      }
+      return urls;
+    }
+
     function renderSurpriseCard(movie, added = false) {
       const body = document.getElementById('discovery-modal-body');
-      const posterSrc = safePosterUrl(movie.poster) || NO_POSTER_SVG;
+      const posterCandidates = surprisePosterCandidates(movie);
+      const posterSrc = posterCandidates[0] || NO_POSTER_SVG;
       const scoreBadge = movie.vote_average
         ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/40 whitespace-nowrap"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i><span>${escapeHtml(movie.vote_average)}</span></span>`
         : '';
@@ -2661,7 +2680,7 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       body.innerHTML = `
         <div class="flex flex-col sm:flex-row gap-4 items-start discovery-card-enter">
           <div class="w-32 sm:w-40 aspect-[2/3] shrink-0 overflow-hidden rounded-xl border border-app-border shadow-lg bg-slate-900">
-            <img src="${escapeHtml(posterSrc)}" onerror="this.onerror=null;this.src=NO_POSTER_SVG" alt="${escapeHtml(movie.title)}" class="w-full h-full object-cover">
+            <img id="surprise-poster-img" referrerpolicy="no-referrer" alt="${escapeHtml(movie.title)}" class="w-full h-full object-cover">
           </div>
           <div class="flex-1 min-w-0 space-y-2.5 text-left">
             <div class="flex flex-wrap items-center gap-2">
@@ -2673,6 +2692,23 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
             <p class="text-xs text-slate-300 leading-relaxed line-clamp-4 pt-1">${escapeHtml(movie.overview || 'Bu yapım için özet bilgisi bulunmuyor.')}</p>
           </div>
         </div>`;
+
+      const posterImg = document.getElementById('surprise-poster-img');
+      if (posterImg) {
+        let fallbackIndex = 1;
+        posterImg.onerror = () => {
+          while (fallbackIndex < posterCandidates.length) {
+            const nextSrc = posterCandidates[fallbackIndex++];
+            if (nextSrc && posterImg.src !== nextSrc) {
+              posterImg.src = nextSrc;
+              return;
+            }
+          }
+          posterImg.onerror = null;
+          posterImg.src = NO_POSTER_SVG;
+        };
+        posterImg.src = posterSrc;
+      }
 
       const addButtonHtml = added
         ? `<button type="button" disabled class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
