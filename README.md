@@ -2,6 +2,8 @@
 
 A personal movie and TV show archive built around the joy of collecting.
 
+**Live App:** [filmtrack.pythonanywhere.com](https://filmtrack.pythonanywhere.com/) — open to everyone; create a free account and start building your collection right away, or self-host your own instance using the guide below.
+
 FilmTrack brings everything you have watched—and everything you plan to watch—into one quiet, focused workspace. Rather than treating films and series like rows in a disposable checklist, it is designed for people who enjoy curating a personal library: attaching your own 1–10 ratings, leaving notes and memories on individual titles, organizing with custom tags, and browsing your collection visually.
 
 > **Language note:** The web interface and built-in genre tags are currently in Turkish, while catalog search supports both English/original and Turkish titles.
@@ -10,7 +12,7 @@ FilmTrack brings everything you have watched—and everything you plan to watch�
 
 ## Why FilmTrack
 
-Most tracking platforms either feel like noisy social networks or bare-bones spreadsheets. FilmTrack sits in between as a self-hosted, personal-first archive:
+Most tracking platforms either feel like noisy social networks or bare-bones spreadsheets. FilmTrack sits in between as a lightweight, personal-first archive—ready to use live or easy to self-host:
 
 - **Built for collectors:** Personal ratings, notes, custom tags, poster-first gallery browsing, and archive analytics turn watch tracking into a curated shelf you actually want to revisit.
 - **Zero-database simplicity:** Every user's library, watchlist, and yearly goals are stored in atomic, file-locked JSON files—no database server to maintain, and full portability via one-click JSON/CSV backups.
