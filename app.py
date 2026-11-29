@@ -330,70 +330,437 @@ AUTH_TEMPLATE = """
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FilmTrack - Giriş / Kayıt</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d1424' stroke='%232563eb' stroke-width='1.5' stroke-opacity='0.4'/%3E%3Cg transform='translate(4,4)' stroke='%2360a5fa' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%2360a5fa'/%3E%3Cpath d='M7 12a5 5 0 0 1 1.5-3.5'/%3E%3Cpath d='M17 12a5 5 0 0 1-1.5 3.5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ asset_url('app.css') }}">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>body { font-family: 'Inter', sans-serif; background-color: #080d19; }</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body.auth-body {
+      font-family: 'Inter', sans-serif;
+      background-color: #080d19;
+      background-image:
+        radial-gradient(680px circle at 24% 48%, rgba(37, 99, 235, 0.09), transparent 68%),
+        radial-gradient(520px circle at 86% 14%, rgba(30, 58, 138, 0.075), transparent 62%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1.25rem;
+      color: #e2e8f0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-shell {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.85rem;
+    }
+
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.9rem;
+    }
+
+    .auth-brand-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.95rem;
+    }
+
+    .auth-logo-mark {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-logo-img {
+      width: 78px;
+      height: 78px;
+      max-width: none;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 28px rgba(37, 99, 235, 0.24));
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .auth-brand-title {
+      font-size: clamp(2.15rem, 4.4vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .auth-brand-tagline {
+      font-size: clamp(1rem, 1.45vw, 1.28rem);
+      font-weight: 400;
+      color: #94a3b8;
+      letter-spacing: -0.012em;
+      line-height: 1.5;
+    }
+
+    .auth-brand-rule {
+      width: 3.5rem;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.55), transparent);
+      margin-top: 0.25rem;
+    }
+
+    .auth-github-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.95rem;
+      height: 2.95rem;
+      margin-top: 0.1rem;
+      border-radius: 0.9rem;
+      background-color: #0d1424;
+      border: 1px solid #1a263f;
+      color: #cbd5e1;
+      box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .auth-github-link:hover {
+      background-color: #131d33;
+      border-color: rgba(59, 130, 246, 0.48);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -12px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .auth-github-link:focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 28rem;
+      background-color: #0d1424;
+      border: 1px solid #1a263f;
+      border-radius: 1.5rem;
+      padding: 2rem 1.5rem;
+      box-shadow: 0 28px 60px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .auth-card-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 1.65rem;
+    }
+
+    .auth-card-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background-color: #080d19;
+      padding: 0.28rem;
+      border-radius: 0.8rem;
+      border: 1px solid #1a263f;
+    }
+
+    .auth-tab-btn {
+      flex: 1 1 0%;
+      padding: 0.62rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 0.58rem;
+      color: #94a3b8;
+      background-color: transparent;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .auth-tab-btn:hover {
+      color: #ffffff;
+    }
+
+    .auth-tab-btn.is-active-login {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
+    }
+
+    .auth-tab-btn.is-active-register {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.5);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.3rem;
+    }
+
+    .auth-form.hidden {
+      display: none;
+    }
+
+    .auth-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      margin-bottom: 0.5rem;
+    }
+
+    .auth-input {
+      width: 100%;
+      background-color: #080d19;
+      border: 1px solid #1a263f;
+      border-radius: 0.75rem;
+      padding: 0.84rem 1rem;
+      font-size: 0.875rem;
+      color: #ffffff;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .auth-input::placeholder {
+      color: #475569;
+    }
+
+    .auth-input:hover {
+      border-color: #263657;
+    }
+
+    .auth-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+
+    .auth-remember {
+      display: flex;
+      align-items: center;
+      padding-top: 0.2rem;
+    }
+
+    .auth-remember label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .auth-remember label:hover {
+      color: #ffffff;
+    }
+
+    .auth-remember input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 0.25rem;
+      background-color: #080d19;
+      border: 1px solid #1a263f;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    .auth-submit {
+      width: 100%;
+      padding: 0.88rem 1rem;
+      margin-top: 0.4rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #ffffff;
+      transition: background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+    }
+
+    .auth-submit:active {
+      transform: scale(0.99);
+    }
+
+    .auth-submit-login {
+      background-color: #2563eb;
+      box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.55);
+    }
+
+    .auth-submit-login:hover {
+      background-color: #3b82f6;
+    }
+
+    .auth-submit-register {
+      background-color: #059669;
+      box-shadow: 0 10px 24px -8px rgba(5, 150, 105, 0.5);
+    }
+
+    .auth-submit-register:hover {
+      background-color: #10b981;
+    }
+
+    @media (min-width: 900px) {
+      body.auth-body {
+        padding: 2.5rem 3.5rem;
+      }
+
+      .auth-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(400px, 456px);
+        align-items: center;
+        gap: clamp(3rem, 6vw, 6.5rem);
+      }
+
+      .auth-brand {
+        align-items: flex-start;
+        text-align: left;
+        gap: 1.4rem;
+        padding-right: 1rem;
+      }
+
+      .auth-brand-header {
+        gap: 1.25rem;
+      }
+
+      .auth-logo-mark {
+        width: 76px;
+        height: 76px;
+      }
+
+      .auth-logo-img {
+        width: 106px;
+        height: 106px;
+      }
+
+      .auth-brand-rule {
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.55), rgba(26, 38, 63, 0.15));
+      }
+
+      .auth-github-link {
+        width: 3rem;
+        height: 3rem;
+      }
+
+      .auth-card {
+        max-width: none;
+        min-height: clamp(540px, 68vh, 610px);
+        padding: 3rem 2.6rem;
+      }
+
+      .auth-card-inner {
+        gap: 2rem;
+      }
+
+      .auth-form {
+        gap: 1.4rem;
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 text-slate-200">
-  <div class="w-full max-w-md bg-[#0d1424] border border-[#1a263f] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-    <div class="text-center space-y-2">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/30 text-blue-400 font-extrabold text-xl mb-1 shadow-lg shadow-blue-500/10">FT</div>
-      <h1 class="text-2xl font-bold text-white tracking-tight">FilmTrack Girişi</h1>
-      <p class="text-xs text-slate-400">Kişisel film ve dizi arşivine erişmek için giriş yap.</p>
-    </div>
-
-    {% if error %}
-    <div class="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl text-center font-medium">
-      {{ error }}
-    </div>
-    {% endif %}
-
-    <div class="flex bg-[#080d19] p-1 rounded-xl border border-[#1a263f]">
-      <button id="tab-login" onclick="showTab('login')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white shadow transition">Giriş Yap</button>
-      <button id="tab-register" onclick="showTab('register')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Kayıt Ol</button>
-    </div>
-
-    <!-- GİRİŞ FORMU -->
-    <form id="form-login" method="POST" action="/login" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <div>
-        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kullanıcı Adı</label>
-        <input type="text" name="username" required autocomplete="username" class="w-full bg-[#080d19] border border-[#1a263f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Şifre</label>
-        <input type="password" name="password" required autocomplete="current-password" class="w-full bg-[#080d19] border border-[#1a263f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+<body class="auth-body">
+  <main class="auth-shell">
+    <!-- SOL ALAN: MARKA, AÇIKLAMA VE GITHUB BAĞLANTISI -->
+    <section class="auth-brand" aria-label="FilmTrack">
+      <div class="auth-brand-header">
+        <div class="auth-logo-mark">
+          <img src="{{ url_for('static', filename='posters/logo.png') }}" alt="FilmTrack" class="auth-logo-img">
+        </div>
+        <h1 class="auth-brand-title">FilmTrack</h1>
       </div>
 
-      <!-- OTURUMU AÇIK TUT ONAY KUTUSU -->
-      <div class="flex items-center justify-between text-xs pt-1">
-        <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
-          <input type="checkbox" name="remember" checked class="w-4 h-4 rounded bg-[#080d19] border-[#1a263f] text-blue-600 focus:ring-0 cursor-pointer">
-          <span>Oturumu açık tut (30 Gün)</span>
-        </label>
-      </div>
+      <p class="auth-brand-tagline">Kişisel film ve dizi arşivin.</p>
 
-      <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/30 transition">Koleksiyona Giriş Yap</button>
-    </form>
+      <div class="auth-brand-rule" aria-hidden="true"></div>
 
-    <!-- KAYIT FORMU -->
-    <form id="form-register" method="POST" action="/register" class="space-y-4 hidden">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <div>
-        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kullanıcı Adı</label>
-        <input type="text" name="username" required autocomplete="username" placeholder="Örn: kullanici" class="w-full bg-[#080d19] border border-[#1a263f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+      <a
+        href="https://github.com/azizinleyen/FilmTrack"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="auth-github-link"
+        title="GitHub — azizinleyen/FilmTrack"
+        aria-label="FilmTrack GitHub deposuna git"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 0.82-0.577 0-0.285-0.01-1.04-0.015-2.04-3.338 0.724-4.042-1.61-4.042-1.61-0.546-1.385-1.335-1.755-1.335-1.755-1.087-0.744 0.084-0.729 0.084-0.729 1.205 0.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495 0.998 0.108-0.776 0.417-1.305 0.76-1.605-2.665-0.3-5.466-1.332-5.466-5.93 0-1.31 0.465-2.38 1.235-3.22-0.135-0.303-0.54-1.523 0.105-3.176 0 0 1.005-0.322 3.3 1.23 0.96-0.267 1.98-0.399 3-0.405 1.02 0.006 2.04 0.138 3 0.405 2.28-1.552 3.285-1.23 3.285-1.23 0.645 1.653 0.24 2.873 0.12 3.176 0.765 0.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92 0.42 0.36 0.81 1.096 0.81 2.22 0 1.606-0.015 2.896-0.015 3.286 0 0.315 0.21 0.69 0.825 0.57C20.565 22.092 24 17.592 24 12.297 24 5.67 18.627 0.297 12 0.297z"/>
+        </svg>
+      </a>
+    </section>
+
+    <!-- SAĞ ALAN: GİRİŞ / KAYIT KARTI -->
+    <section class="auth-card" aria-label="Giriş ve Kayıt">
+      <div class="auth-card-inner">
+        <h2 class="auth-card-title">FilmTrack Girişi</h2>
+
+        {% if error %}
+        <div class="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl text-center font-medium">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="auth-tabs">
+          <button id="tab-login" type="button" onclick="showTab('login')" class="auth-tab-btn is-active-login">Giriş Yap</button>
+          <button id="tab-register" type="button" onclick="showTab('register')" class="auth-tab-btn">Kayıt Ol</button>
+        </div>
+
+        <!-- GİRİŞ FORMU -->
+        <form id="form-login" method="POST" action="/login" class="auth-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div>
+            <label for="login-username" class="auth-label">Kullanıcı Adı</label>
+            <input id="login-username" type="text" name="username" required autocomplete="username" class="auth-input">
+          </div>
+          <div>
+            <label for="login-password" class="auth-label">Şifre</label>
+            <input id="login-password" type="password" name="password" required autocomplete="current-password" class="auth-input">
+          </div>
+
+          <!-- OTURUMU AÇIK TUT ONAY KUTUSU -->
+          <div class="auth-remember">
+            <label>
+              <input type="checkbox" name="remember" checked>
+              <span>Oturumu açık tut (30 Gün)</span>
+            </label>
+          </div>
+
+          <button type="submit" class="auth-submit auth-submit-login">Koleksiyona Giriş Yap</button>
+        </form>
+
+        <!-- KAYIT FORMU -->
+        <form id="form-register" method="POST" action="/register" class="auth-form hidden">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div>
+            <label for="register-username" class="auth-label">Kullanıcı Adı</label>
+            <input id="register-username" type="text" name="username" required autocomplete="username" placeholder="Örn: kullanici" class="auth-input">
+          </div>
+          <div>
+            <label for="register-password" class="auth-label">Şifre Belirleyin</label>
+            <input id="register-password" type="password" name="password" required autocomplete="new-password" class="auth-input">
+          </div>
+          <div>
+            <label for="register-confirm" class="auth-label">Şifre Tekrar</label>
+            <input id="register-confirm" type="password" name="confirm_password" required autocomplete="new-password" class="auth-input">
+          </div>
+          <button type="submit" class="auth-submit auth-submit-register">Yeni Hesap Oluştur</button>
+        </form>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Şifre Belirleyin</label>
-        <input type="password" name="password" required autocomplete="new-password" class="w-full bg-[#080d19] border border-[#1a263f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Şifre Tekrar</label>
-        <input type="password" name="confirm_password" required autocomplete="new-password" class="w-full bg-[#080d19] border border-[#1a263f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
-      </div>
-      <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-emerald-600/30 transition">Yeni Hesap Oluştur</button>
-    </form>
-  </div>
+    </section>
+  </main>
 
   <script>
     function showTab(type) {
@@ -404,13 +771,13 @@ AUTH_TEMPLATE = """
       if (type === 'login') {
         fLog.classList.remove('hidden');
         fReg.classList.add('hidden');
-        tLog.className = "flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white shadow transition";
-        tReg.className = "flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+        tLog.className = "auth-tab-btn is-active-login";
+        tReg.className = "auth-tab-btn";
       } else {
         fReg.classList.remove('hidden');
         fLog.classList.add('hidden');
-        tReg.className = "flex-1 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white shadow transition";
-        tLog.className = "flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition";
+        tReg.className = "auth-tab-btn is-active-register";
+        tLog.className = "auth-tab-btn";
       }
     }
   </script>
