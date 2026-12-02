@@ -3315,6 +3315,13 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
     let confirmReturnFocus = null;
     let confirmBodyOverflow = '';
 
+    function renderConfirmIcon(name, sizeClass) {
+      if (name === 'alert-triangle') {
+        return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
+      }
+      return `<i data-lucide="${escapeHtml(name)}" class="${sizeClass}"></i>`;
+    }
+
     function openConfirmModal({
       title = 'Onay',
       subtitle = '',
@@ -3358,14 +3365,14 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
 
       if (iconWrap) {
         iconWrap.className = `confirm-icon-badge ${tone === 'primary' ? 'confirm-icon-primary' : (tone === 'warning' ? 'confirm-icon-warning' : 'confirm-icon-danger')}`;
-        iconWrap.innerHTML = `<i data-lucide="${escapeHtml(icon)}" class="w-5 h-5"></i>`;
+        iconWrap.innerHTML = renderConfirmIcon(icon, 'w-5 h-5');
       }
 
       if (itemWrap && itemTitleEl && itemYearEl) {
         if (itemTitle) {
           itemTitleEl.textContent = itemTitle;
           if (itemIconWrap) {
-            itemIconWrap.innerHTML = `<i data-lucide="${escapeHtml(itemIcon)}" class="w-4 h-4"></i>`;
+            itemIconWrap.innerHTML = renderConfirmIcon(itemIcon, 'w-4 h-4');
           }
           const cleanYear = itemYear && String(itemYear).trim() && String(itemYear).trim() !== 'N/A' ? String(itemYear).trim() : '';
           itemYearEl.textContent = cleanYear;
@@ -3379,7 +3386,7 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       if (cancelBtn) cancelBtn.textContent = cancelLabel;
       if (acceptLabelEl) acceptLabelEl.textContent = confirmLabel;
       if (acceptIconWrap) {
-        acceptIconWrap.innerHTML = `<i data-lucide="${escapeHtml(confirmIcon)}" class="w-4 h-4"></i>`;
+        acceptIconWrap.innerHTML = renderConfirmIcon(confirmIcon, 'w-4 h-4');
       }
       if (acceptBtn) {
         acceptBtn.className = `inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tone === 'primary' ? 'confirm-btn-primary' : 'confirm-btn-danger'}`;
