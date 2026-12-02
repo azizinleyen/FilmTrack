@@ -41,7 +41,7 @@ Most tracking platforms either feel like noisy social networks or bare-bones spr
 A quick tour of FilmTrack's interface, personal archive workflow, and discovery tools:
 
 <!-- DEMO_VIDEO_START -->
-
+[Arayüz Gösterme Videosu.webm](https://github.com/user-attachments/assets/22874032-0ae2-4446-b89f-8db78de59f88)
 <!-- DEMO_VIDEO_END -->
 
 ---
