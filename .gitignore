@@ -1,0 +1,11 @@
+data/
+*.db
+*.sqlite
+*.sqlite3
+.env
+*.env
+.runtime/
+__pycache__/
+*.pyc
+*.zip
+static/posters/tt*.jpg
