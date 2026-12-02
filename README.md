@@ -3,6 +3,11 @@
   <h1>FilmTrack</h1>
   <p><strong>A personal movie and TV show archive built around the joy of collecting.</strong></p>
   <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6.svg" alt="License: MIT" /></a>
+    <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+" />
+    <img src="https://img.shields.io/badge/Flask-3-0f172a?logo=flask&logoColor=white" alt="Flask 3" />
+  </p>
+  <p>
     <a href="https://filmtrack.pythonanywhere.com/"><strong>Try Live App ↗</strong></a>
     &nbsp;&middot;&nbsp;
     <a href="#interface-walkthrough">Walkthrough</a>
@@ -215,3 +220,11 @@ FilmTrack is an AI-assisted (*vibe coding*) project. The product vision, collect
 
 - This product uses the [TMDB API](https://www.themoviedb.org/) but is not endorsed or certified by TMDB.
 - IMDb ratings and supplementary metadata are retrieved via the [OMDb API](https://www.omdbapi.com/).
+
+---
+
+## License
+
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
+
+Third-party frontend assets vendored under `static/vendor/` retain their respective licenses (Flowbite: MIT, Lucide: ISC).
