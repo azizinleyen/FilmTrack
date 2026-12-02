@@ -215,3 +215,9 @@ FilmTrack is an AI-assisted (*vibe coding*) project. The product vision, collect
 
 - This product uses the [TMDB API](https://www.themoviedb.org/) but is not endorsed or certified by TMDB.
 - IMDb ratings and supplementary metadata are retrieved via the [OMDb API](https://www.omdbapi.com/).
+
+---
+
+## License
+
+FilmTrack is licensed under the [MIT License](LICENSE). Third-party frontend assets vendored under `static/vendor/` retain their respective licenses (Flowbite: MIT, Lucide: ISC).
