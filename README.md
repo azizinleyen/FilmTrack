@@ -1,12 +1,28 @@
-# FilmTrack
+<div align="center">
+  <img src="static/posters/logo.png" alt="FilmTrack logo" width="76" />
+  <h1>FilmTrack</h1>
+  <p><strong>A personal movie and TV show archive built around the joy of collecting.</strong></p>
+  <p>
+    <a href="https://filmtrack.pythonanywhere.com/"><strong>Try Live App ↗</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="#interface-walkthrough">Walkthrough</a>
+    &nbsp;&middot;&nbsp;
+    <a href="#features">Features</a>
+    &nbsp;&middot;&nbsp;
+    <a href="#quick-start">Self-Host</a>
+  </p>
+</div>
 
-A personal movie and TV show archive built around the joy of collecting.
-
-**Live App:** [filmtrack.pythonanywhere.com](https://filmtrack.pythonanywhere.com/) — open to everyone; create a free account and start building your collection right away, or self-host your own instance using the guide below.
+<p align="center">
+  <img src="docs/screenshots/hero-overview.png" alt="FilmTrack movies archive list view with personal ratings, IMDb scores, filters, and yearly watch goal" width="100%" />
+</p>
 
 FilmTrack brings everything you have watched—and everything you plan to watch—into one quiet, focused workspace. Rather than treating films and series like rows in a disposable checklist, it is designed for people who enjoy curating a personal library: attaching your own 1–10 ratings, leaving notes and memories on individual titles, organizing with custom tags, and browsing your collection visually.
 
-> **Language note:** The web interface and built-in genre tags are currently in Turkish, while catalog search supports both English/original and Turkish titles.
+The live app at **[filmtrack.pythonanywhere.com](https://filmtrack.pythonanywhere.com/)** is open to everyone—create a free account and start building your collection right away, or self-host your own instance using the [Quick Start](#quick-start) guide below.
+
+> [!NOTE]
+> The web interface and built-in genre tags are currently in Turkish, while catalog search supports both English/original and Turkish titles.
 
 ---
 
@@ -20,19 +36,49 @@ Most tracking platforms either feel like noisy social networks or bare-bones spr
 
 ---
 
+## Interface Walkthrough
+
+A quick tour of FilmTrack's interface, personal archive workflow, and discovery tools:
+
+<!-- DEMO_VIDEO_START -->
+
+<!-- DEMO_VIDEO_END -->
+
+---
+
 ## Features
 
 ### Personal Archive & Watchlist
+
 - **Separate Movie & TV Libraries:** Dedicated spaces for watched movies and TV series (the interface dynamically shifts between *FilmTrack* and *DiziTrack*), plus a tabbed **Watchlist** split into Movies and Series.
 - **Two Views:** Switch between a structured **List View** (full table on desktop, responsive cards on mobile) and a poster-focused **Gallery View** with a scrollable filmstrip and full synopsis/notes panel.
 - **One-Click Promotion:** Move any movie or show from your Watchlist straight into your watched collection once you finish it, adding your personal rating and notes in the same step.
 - **Ratings, Notes & Custom Tags:** Score titles from 1 to 10 alongside IMDb ratings, write personal reflections (with inline hover previews in the list), and organize entries using normalized genres and custom tags.
 - **Catalog Lookup + Manual Entry:** Two-step add flow that fetches posters, directors/creators, cast, runtime, plot, and ratings from TMDB and OMDb—with a manual entry fallback for obscure or unlisted titles.
 
+<p align="center">
+  <img src="docs/screenshots/gallery-view.png" alt="FilmTrack Gallery View displaying Fight Club details, synopsis, personal notes, and collection poster filmstrip" width="100%" />
+  <br />
+  <sub><em>Gallery View — poster-first detail card with metadata, personal notes, and scrollable collection filmstrip.</em></sub>
+</p>
+
 ### Discovery
+
 - **What to Watch (*Ne İzlesem*):** Randomly picks a title from your own watchlist when you cannot decide what to play next, with instant re-roll and direct jump to its gallery card.
 - **Surprise Me (*Beni Şaşırt*):** Surfaces a random critically acclaimed movie from TMDB (7.5+ average rating, 2,500+ votes) while automatically excluding titles already in your archive or watchlist, with one-click watchlist saving.
 - **Weekly Trending (*Haftanın Trendleri*):** Browse TMDB's weekly trending films with live status badges showing whether a title is already watched or in your watchlist.
+
+<p align="center">
+  <img src="docs/screenshots/weekly-trending.png" alt="FilmTrack Weekly Trending view showing popular TMDB movies with ratings and one-click watchlist buttons" width="100%" />
+  <br />
+  <sub><em>Weekly Trending — explore what is popular on TMDB and add titles to your watchlist in one click.</em></sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/surprise-me.png" alt="FilmTrack Surprise Me discovery modal recommending Cinema Paradiso with re-roll and add to watchlist actions" width="100%" />
+  <br />
+  <sub><em>Surprise Me — random high-rated recommendations filtered against everything you have already seen or saved.</em></sub>
+</p>
 
 ### Search, Filtering & Sorting
 - **Instant Local Search:** Filter your active library by title, director/creator, cast, tags, or notes—plus inline score queries such as `rating:9`, `score:8`, or `puan:10`.
@@ -98,7 +144,8 @@ Supported configuration variables:
 | `SECRET_KEY` | Environment variable only | Signs Flask session cookies; recommended in production (if unset, a random key is auto-generated and saved in `.runtime/secret_key`) |
 | `SESSION_COOKIE_SECURE` | Environment variable only | Set to `true` when serving strictly over HTTPS |
 
-> **Note:** `.filmtrack-api.env` only accepts the API key variables (`TMDB_API_READ_ACCESS_TOKEN`, `TMDB_READ_ACCESS_TOKEN`, `TMDB_API_KEY`, `OMDB_API_KEY`). Always set `SECRET_KEY` and `SESSION_COOKIE_SECURE` as standard environment variables.
+> [!NOTE]
+> `.filmtrack-api.env` only accepts the API key variables (`TMDB_API_READ_ACCESS_TOKEN`, `TMDB_READ_ACCESS_TOKEN`, `TMDB_API_KEY`, `OMDB_API_KEY`). Always set `SECRET_KEY` and `SESSION_COOKIE_SECURE` as standard environment variables.
 
 Generate a strong `SECRET_KEY`:
 
@@ -145,6 +192,8 @@ FilmTrack/
 ├── settings.py          # Strict loader for optional .filmtrack-api.env credentials
 ├── flask_app.py         # WSGI compatibility entry point (e.g., PythonAnywhere)
 ├── requirements.txt     # Python dependencies
+├── docs/
+│   └── screenshots/     # README visual assets
 ├── templates/
 │   └── index.html       # Main single-page application template and modals
 └── static/
