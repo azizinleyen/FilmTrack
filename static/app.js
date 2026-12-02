@@ -2393,7 +2393,23 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       const isMovie = isMovieType(mediaType);
       const isWishlist = isWishlistType(mediaType);
       const scopeLabel = isWishlist ? 'istek listenizden' : 'koleksiyonunuzdan';
-      if (!confirm(`Bu ${isMovie ? 'filmi' : 'diziyi'} ${scopeLabel} silmek istediğinize emin misiniz?`)) return;
+      const targetItem = currentItems.find(item => item.imdbID === imdbID);
+      const confirmed = await openConfirmModal({
+        title: isWishlist
+          ? (isMovie ? 'Filmi İstek Listesinden Kaldır' : 'Diziyi İstek Listesinden Kaldır')
+          : (isMovie ? 'Filmi Koleksiyondan Sil' : 'Diziyi Koleksiyondan Sil'),
+        subtitle: 'Bu işlem geri alınamaz.',
+        message: `Bu ${isMovie ? 'filmi' : 'diziyi'} ${scopeLabel} silmek istediğinize emin misiniz?`,
+        itemTitle: targetItem?.title || '',
+        itemYear: targetItem?.year || '',
+        itemIcon: isMovie ? 'film' : 'tv',
+        confirmLabel: isWishlist ? 'Kaldır' : 'Sil',
+        cancelLabel: 'Vazgeç',
+        tone: 'danger',
+        icon: 'trash-2',
+        confirmIcon: 'trash-2',
+      });
+      if (!confirmed) return;
       pendingDeletes.add(key);
       showStatus('library-status', 'Kayıt siliniyor…');
       try {
@@ -3027,6 +3043,18 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
     }
 
     // ---- 1. YILLIK HEDEF MODALI ----
+    function stepGoalInput(inputId, delta) {
+      const input = document.getElementById(inputId);
+      if (!input || input.disabled) return;
+      const min = input.min !== '' ? parseInt(input.min, 10) : 0;
+      const max = input.max !== '' ? parseInt(input.max, 10) : Number.MAX_SAFE_INTEGER;
+      const parsed = parseInt(input.value, 10);
+      const current = Number.isNaN(parsed) ? min : parsed;
+      const next = Math.min(max, Math.max(min, current + delta));
+      input.value = String(next);
+      updateGoalModalPreview();
+    }
+
     function updateGoalModalPreview() {
       const targetVal = parseInt(document.getElementById('goal-target-input')?.value, 10) || 1;
       const baseVal = Math.max(0, parseInt(document.getElementById('goal-base-input')?.value, 10) || 0);
@@ -3235,10 +3263,20 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       if (!parsedBackupPayload || backupRestoreInFlight) return;
       const modeInput = document.querySelector('input[name="restore-mode"]:checked');
       const mode = modeInput?.value === 'overwrite' ? 'overwrite' : 'merge';
-      const confirmMsg = mode === 'overwrite'
-        ? 'DİKKAT: Mevcut tüm film, dizi, istek listesi ve hedef verilerin seçilen yedekle değiştirilecek. Devam etmek istediğine emin misin?'
-        : 'Seçilen yedekteki eksik kayıtlar mevcut koleksiyonunla birleştirilecek. Onaylıyor musun?';
-      if (!confirm(confirmMsg)) return;
+      const isOverwrite = mode === 'overwrite';
+      const confirmed = await openConfirmModal({
+        title: isOverwrite ? 'Mevcut Verilerin Üzerine Yaz' : 'Yedeği Koleksiyonla Birleştir',
+        subtitle: isOverwrite ? 'Bu işlem mevcut verileri değiştirir.' : 'Mevcut kayıtların korunur.',
+        message: isOverwrite
+          ? 'DİKKAT: Mevcut tüm film, dizi, istek listesi ve hedef verilerin seçilen yedekle değiştirilecek. Devam etmek istediğine emin misin?'
+          : 'Seçilen yedekteki eksik kayıtlar mevcut koleksiyonunla birleştirilecek. Onaylıyor musun?',
+        confirmLabel: isOverwrite ? 'Üzerine Yaz' : 'Birleştir',
+        cancelLabel: 'Vazgeç',
+        tone: isOverwrite ? 'danger' : 'primary',
+        icon: isOverwrite ? 'alert-triangle' : 'upload',
+        confirmIcon: isOverwrite ? 'alert-triangle' : 'check',
+      });
+      if (!confirmed) return;
 
       const btn = document.getElementById('backup-restore-btn');
       backupRestoreInFlight = true;
@@ -3272,7 +3310,132 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       openUtilityModal('about-modal');
     }
 
+    // ---- 5. ÖZEL ONAY MODALI ----
+    let confirmModalResolve = null;
+    let confirmReturnFocus = null;
+    let confirmBodyOverflow = '';
+
+    function openConfirmModal({
+      title = 'Onay',
+      subtitle = '',
+      message = '',
+      itemTitle = '',
+      itemYear = '',
+      itemIcon = 'film',
+      confirmLabel = 'Onayla',
+      cancelLabel = 'Vazgeç',
+      tone = 'danger',
+      icon = 'alert-triangle',
+      confirmIcon = 'check',
+    } = {}) {
+      const modal = document.getElementById('confirm-modal');
+      if (!modal) return Promise.resolve(false);
+      if (confirmModalResolve) {
+        const prevResolve = confirmModalResolve;
+        confirmModalResolve = null;
+        prevResolve(false);
+      }
+
+      const headingEl = document.getElementById('confirm-modal-heading');
+      const subtitleEl = document.getElementById('confirm-modal-subtitle');
+      const messageEl = document.getElementById('confirm-modal-message');
+      const iconWrap = document.getElementById('confirm-modal-icon-wrap');
+      const itemWrap = document.getElementById('confirm-modal-item');
+      const itemIconWrap = document.getElementById('confirm-modal-item-icon-wrap');
+      const itemTitleEl = document.getElementById('confirm-modal-item-title');
+      const itemYearEl = document.getElementById('confirm-modal-item-year');
+      const cancelBtn = document.getElementById('confirm-modal-cancel');
+      const acceptBtn = document.getElementById('confirm-modal-accept');
+      const acceptIconWrap = document.getElementById('confirm-modal-accept-icon-wrap');
+      const acceptLabelEl = document.getElementById('confirm-modal-accept-label');
+
+      if (headingEl) headingEl.textContent = title;
+      if (subtitleEl) {
+        subtitleEl.textContent = subtitle;
+        subtitleEl.classList.toggle('hidden', !subtitle);
+      }
+      if (messageEl) messageEl.textContent = message;
+
+      if (iconWrap) {
+        iconWrap.className = `confirm-icon-badge ${tone === 'primary' ? 'confirm-icon-primary' : (tone === 'warning' ? 'confirm-icon-warning' : 'confirm-icon-danger')}`;
+        iconWrap.innerHTML = `<i data-lucide="${escapeHtml(icon)}" class="w-5 h-5"></i>`;
+      }
+
+      if (itemWrap && itemTitleEl && itemYearEl) {
+        if (itemTitle) {
+          itemTitleEl.textContent = itemTitle;
+          if (itemIconWrap) {
+            itemIconWrap.innerHTML = `<i data-lucide="${escapeHtml(itemIcon)}" class="w-4 h-4"></i>`;
+          }
+          const cleanYear = itemYear && String(itemYear).trim() && String(itemYear).trim() !== 'N/A' ? String(itemYear).trim() : '';
+          itemYearEl.textContent = cleanYear;
+          itemYearEl.classList.toggle('hidden', !cleanYear);
+          itemWrap.classList.remove('hidden');
+        } else {
+          itemWrap.classList.add('hidden');
+        }
+      }
+
+      if (cancelBtn) cancelBtn.textContent = cancelLabel;
+      if (acceptLabelEl) acceptLabelEl.textContent = confirmLabel;
+      if (acceptIconWrap) {
+        acceptIconWrap.innerHTML = `<i data-lucide="${escapeHtml(confirmIcon)}" class="w-4 h-4"></i>`;
+      }
+      if (acceptBtn) {
+        acceptBtn.className = `inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tone === 'primary' ? 'confirm-btn-primary' : 'confirm-btn-danger'}`;
+      }
+
+      confirmReturnFocus = document.activeElement;
+      confirmBodyOverflow = document.body.style.overflow;
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      refreshIcons();
+      requestAnimationFrame(() => {
+        (cancelBtn || modal).focus();
+      });
+
+      return new Promise(resolve => {
+        confirmModalResolve = resolve;
+      });
+    }
+
+    function closeConfirmModal(confirmed = false) {
+      const modal = document.getElementById('confirm-modal');
+      const wasOpen = modal && !modal.classList.contains('hidden');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      if (wasOpen) {
+        document.body.style.overflow = confirmBodyOverflow;
+        if (confirmReturnFocus?.isConnected) confirmReturnFocus.focus();
+      }
+      if (confirmModalResolve) {
+        const resolve = confirmModalResolve;
+        confirmModalResolve = null;
+        resolve(Boolean(confirmed));
+      }
+    }
+
     document.addEventListener('keydown', event => {
+      const confirmModal = document.getElementById('confirm-modal');
+      if (confirmModal && !confirmModal.classList.contains('hidden')) {
+        if (event.key === 'Escape') { event.preventDefault(); closeConfirmModal(false); }
+        else if (event.key === 'Tab') {
+          const focusable = [...confirmModal.querySelectorAll('button:not([disabled]), [tabindex="0"]')]
+            .filter(element => element.getClientRects().length);
+          if (!focusable.length) { event.preventDefault(); confirmModal.focus(); return; }
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !confirmModal.contains(document.activeElement))) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !confirmModal.contains(document.activeElement))) {
+            event.preventDefault(); first.focus();
+          }
+        }
+        return;
+      }
       if (activeUtilityModalId) {
         if (event.key === 'Escape') { event.preventDefault(); closeUtilityModal(activeUtilityModalId); }
         return;
