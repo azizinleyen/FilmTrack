@@ -622,33 +622,38 @@
         </div>
 
         <!-- Kullanıcı Puanı Dairesel Seçici -->
-        <div id="rating-field-group" class="bg-app-bg p-3.5 sm:p-4 rounded-xl border border-app-border">
-          <div class="flex items-center justify-between mb-1">
-            <span id="rating-field-label" class="text-xs font-semibold text-slate-400 uppercase">Kullanıcı Puanım (1 - 10)</span>
-            <span id="rating-val-display" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/40">
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
-              <span id="rating-val-number">9</span>/10
-            </span>
-          </div>
+        <div id="rating-field-group" class="rating-field-card bg-app-bg rounded-xl border border-app-border">
           <input type="hidden" id="form-rating" value="9">
-          <div class="rating-wheel-wrap">
-            <div
-              id="rating-wheel"
-              class="rating-wheel"
-              role="slider"
-              tabindex="0"
-              aria-labelledby="rating-field-label"
-              aria-valuemin="1"
-              aria-valuemax="10"
-              aria-valuenow="9"
-              aria-valuetext="9 / 10"
-            >
-              <svg id="rating-wheel-svg" class="rating-wheel-svg" viewBox="0 0 256 256" aria-hidden="true">
-                <g id="rating-wheel-segments"></g>
-                <g id="rating-wheel-labels"></g>
-                <g id="rating-wheel-hits"></g>
-                <text id="rating-wheel-center" class="rating-wheel-center" x="128" y="128" text-anchor="middle" dominant-baseline="central">9</text>
-              </svg>
+          <div class="rating-field-row">
+            <div class="rating-field-meta">
+              <span id="rating-field-label" class="text-xs font-semibold text-slate-400 uppercase">Kullanıcı Puanım (1 - 10)</span>
+              <div class="rating-field-badge-row">
+                <span id="rating-val-display" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/40">
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                  <span id="rating-val-number">9</span>/10
+                </span>
+              </div>
+              <p class="rating-field-hint">Daire üzerinden puanını seç.</p>
+            </div>
+            <div class="rating-wheel-wrap">
+              <div
+                id="rating-wheel"
+                class="rating-wheel"
+                role="slider"
+                tabindex="0"
+                aria-labelledby="rating-field-label"
+                aria-valuemin="1"
+                aria-valuemax="10"
+                aria-valuenow="9"
+                aria-valuetext="9 / 10"
+              >
+                <svg id="rating-wheel-svg" class="rating-wheel-svg" viewBox="0 0 256 256" aria-hidden="true">
+                  <g id="rating-wheel-segments"></g>
+                  <g id="rating-wheel-labels"></g>
+                  <g id="rating-wheel-hits"></g>
+                  <text id="rating-wheel-center" class="rating-wheel-center" x="128" y="128" text-anchor="middle" dominant-baseline="central">9</text>
+                </svg>
+              </div>
             </div>
           </div>
         </div>
