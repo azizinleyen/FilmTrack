@@ -621,20 +621,17 @@
           </div>
         </div>
 
-        <!-- Kullanıcı Puanı Dairesel Seçici -->
-        <div id="rating-field-group" class="rating-field-card bg-app-bg rounded-xl border border-app-border">
-          <input type="hidden" id="form-rating" value="9">
-          <div class="rating-field-row">
-            <div class="rating-field-meta">
-              <span id="rating-field-label" class="text-xs font-semibold text-slate-400 uppercase">Kullanıcı Puanım (1 - 10)</span>
-              <div class="rating-field-badge-row">
-                <span id="rating-val-display" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/40">
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
-                  <span id="rating-val-number">9</span>/10
-                </span>
-              </div>
-              <p class="rating-field-hint">Daire üzerinden puanını seç.</p>
+        <!-- Kullanıcı Puanı Dairesel Seçici ve Kişisel Notlar -->
+        <div class="rating-notes-row">
+          <div id="rating-field-group" class="rating-field-card bg-app-bg rounded-xl border border-app-border">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="rating-field-label" class="text-xs font-semibold text-slate-400 uppercase">Puanım</span>
+              <span id="rating-val-display" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/40">
+                <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                <span id="rating-val-number">9</span>/10
+              </span>
             </div>
+            <input type="hidden" id="form-rating" value="9">
             <div class="rating-wheel-wrap">
               <div
                 id="rating-wheel"
@@ -656,12 +653,12 @@
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Kişisel Notlar -->
-        <div>
-          <label for="form-notes" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kişisel Notlar</label>
-          <textarea id="form-notes" rows="3" placeholder="Bu yapım hakkında şahsi notlarınız..." autocomplete="off" spellcheck="false" class="w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500 leading-relaxed"></textarea>
+          <!-- Kişisel Notlar -->
+          <div class="rating-notes-field">
+            <label for="form-notes" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kişisel Notlar</label>
+            <textarea id="form-notes" rows="3" placeholder="Bu yapım hakkında şahsi notlarınız..." autocomplete="off" spellcheck="false" class="rating-notes-textarea w-full bg-app-bg border border-app-border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500 leading-relaxed"></textarea>
+          </div>
         </div>
 
         <!-- Özel Etiketler -->
