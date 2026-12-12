@@ -612,6 +612,7 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
 
       setupGenresDropdown();
       setupWishlistTabs();
+      setupRatingWheel();
       renderFilterControls();
       fetchLibraryData();
       fetchUserSummary();
@@ -2249,6 +2250,7 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       modal.classList.add('hidden');
       modal.setAttribute('aria-hidden', 'true');
       setDropdownVisible(false);
+      resetRatingWheelTransientState();
       for (const element of [document.querySelector('main'), document.getElementById('app-sidebar'), document.getElementById('sidebar-backdrop')]) {
         if (element) element.inert = false;
       }
@@ -2259,8 +2261,300 @@ const NO_POSTER_SVG = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www
       }
     }
 
+    const RATING_WHEEL_CX = 128;
+    const RATING_WHEEL_CY = 128;
+    const RATING_WHEEL_R_OUT = 93;
+    const RATING_WHEEL_R_IN = 45;
+    const RATING_WHEEL_R_LABEL = 115;
+    const RATING_WHEEL_HALF_GAP = 2.2;
+    let ratingWheelInitialized = false;
+    let ratingWheelSelected = 9;
+    let ratingWheelHover = null;
+    let ratingWheelFlash = null;
+    let ratingWheelFlashTimer = null;
+    let ratingWheelDragging = false;
+    let ratingWheelWedges = [];
+    let ratingWheelLabels = [];
+
+    function clampRating(val) {
+      const parsed = parseInt(val, 10);
+      if (!Number.isFinite(parsed)) return 8;
+      return Math.min(10, Math.max(1, parsed));
+    }
+
+    function buildRatingWedgePath(cx, cy, rIn, rOut, startAngle, endAngle, halfGap) {
+      const dOut = halfGap > 0 ? Math.asin(halfGap / rOut) : 0;
+      const dIn = halfGap > 0 ? Math.asin(halfGap / rIn) : 0;
+      const aOut1 = startAngle + dOut;
+      const aOut2 = endAngle - dOut;
+      const aIn1 = startAngle + dIn;
+      const aIn2 = endAngle - dIn;
+
+      const x1 = cx + rOut * Math.cos(aOut1);
+      const y1 = cy + rOut * Math.sin(aOut1);
+      const x2 = cx + rOut * Math.cos(aOut2);
+      const y2 = cy + rOut * Math.sin(aOut2);
+      const x3 = cx + rIn * Math.cos(aIn2);
+      const y3 = cy + rIn * Math.sin(aIn2);
+      const x4 = cx + rIn * Math.cos(aIn1);
+      const y4 = cy + rIn * Math.sin(aIn1);
+
+      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rOut} ${rOut} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${rIn} ${rIn} 0 0 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+    }
+
+    function ratingFromWheelPoint(svg, clientX, clientY) {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const scaleX = rect.width / (RATING_WHEEL_CX * 2);
+      const scaleY = rect.height / (RATING_WHEEL_CY * 2);
+      const dx = (clientX - (rect.left + rect.width / 2)) / scaleX;
+      const dy = (clientY - (rect.top + rect.height / 2)) / scaleY;
+      if (Math.hypot(dx, dy) < 34) return null;
+      const cwDeg = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+      return Math.min(10, Math.max(1, Math.floor(cwDeg / 36) + 1));
+    }
+
+    function clearRatingWheelFlash() {
+      if (ratingWheelFlashTimer) {
+        clearTimeout(ratingWheelFlashTimer);
+        ratingWheelFlashTimer = null;
+      }
+      ratingWheelFlash = null;
+    }
+
+    function flashRatingWheelSegment(rating, durationMs = 500) {
+      clearRatingWheelFlash();
+      ratingWheelFlash = clampRating(rating);
+      renderRatingWheel();
+      ratingWheelFlashTimer = setTimeout(() => {
+        ratingWheelFlashTimer = null;
+        ratingWheelFlash = null;
+        renderRatingWheel();
+      }, durationMs);
+    }
+
+    function resetRatingWheelTransientState() {
+      clearRatingWheelFlash();
+      ratingWheelHover = null;
+      ratingWheelDragging = false;
+      renderRatingWheel();
+    }
+
+    function syncRatingAriaAndInput(val) {
+      const clamped = clampRating(val);
+      ratingWheelSelected = clamped;
+      const input = document.getElementById('form-rating');
+      if (input) input.value = String(clamped);
+      const wheel = document.getElementById('rating-wheel');
+      if (wheel) {
+        wheel.setAttribute('aria-valuenow', String(clamped));
+        wheel.setAttribute('aria-valuetext', `${clamped} / 10`);
+      }
+    }
+
+    function renderRatingWheel() {
+      const wheel = document.getElementById('rating-wheel');
+      const centerEl = document.getElementById('rating-wheel-center');
+      const badgeEl = document.getElementById('rating-val-number');
+      const activeHighlight = ratingWheelHover !== null ? ratingWheelHover : ratingWheelFlash;
+      const displayVal = ratingWheelHover !== null ? ratingWheelHover : ratingWheelSelected;
+
+      if (wheel) wheel.classList.toggle('is-previewing', ratingWheelHover !== null);
+      if (centerEl) centerEl.textContent = String(displayVal);
+      if (badgeEl) badgeEl.textContent = String(displayVal);
+
+      for (let i = 1; i <= 10; i++) {
+        const wedge = ratingWheelWedges[i];
+        if (wedge) {
+          wedge.classList.toggle('is-filled', i <= displayVal);
+          wedge.classList.toggle('is-hovered', i === activeHighlight);
+        }
+        const label = ratingWheelLabels[i];
+        if (label) {
+          label.classList.toggle('is-visible', i === activeHighlight);
+        }
+      }
+    }
+
+    function setFormRating(val) {
+      setupRatingWheel();
+      syncRatingAriaAndInput(val);
+      renderRatingWheel();
+    }
+
+    function setupRatingWheel() {
+      if (ratingWheelInitialized) return;
+      const wheel = document.getElementById('rating-wheel');
+      const svg = document.getElementById('rating-wheel-svg');
+      const segmentsGroup = document.getElementById('rating-wheel-segments');
+      const labelsGroup = document.getElementById('rating-wheel-labels');
+      const hitsGroup = document.getElementById('rating-wheel-hits');
+      if (!wheel || !svg || !segmentsGroup || !labelsGroup || !hitsGroup) return;
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const step = (Math.PI * 2) / 10;
+      segmentsGroup.replaceChildren();
+      labelsGroup.replaceChildren();
+      hitsGroup.replaceChildren();
+      ratingWheelWedges = [];
+      ratingWheelLabels = [];
+
+      for (let i = 1; i <= 10; i++) {
+        const startBase = -Math.PI / 2 + (i - 1) * step;
+        const endBase = startBase + step;
+        const midAngle = (startBase + endBase) / 2;
+
+        const wedge = document.createElementNS(SVG_NS, 'path');
+        wedge.setAttribute('d', buildRatingWedgePath(
+          RATING_WHEEL_CX,
+          RATING_WHEEL_CY,
+          RATING_WHEEL_R_IN,
+          RATING_WHEEL_R_OUT,
+          startBase,
+          endBase,
+          RATING_WHEEL_HALF_GAP
+        ));
+        wedge.setAttribute('class', 'rating-wheel-wedge');
+        wedge.dataset.rating = String(i);
+        segmentsGroup.appendChild(wedge);
+        ratingWheelWedges[i] = wedge;
+
+        const lx = RATING_WHEEL_CX + RATING_WHEEL_R_LABEL * Math.cos(midAngle);
+        const ly = RATING_WHEEL_CY + RATING_WHEEL_R_LABEL * Math.sin(midAngle);
+        const label = document.createElementNS(SVG_NS, 'text');
+        label.setAttribute('x', lx.toFixed(2));
+        label.setAttribute('y', ly.toFixed(2));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('dominant-baseline', 'central');
+        label.setAttribute('class', 'rating-wheel-label');
+        label.style.transformOrigin = `${lx.toFixed(2)}px ${ly.toFixed(2)}px`;
+        label.dataset.rating = String(i);
+        label.textContent = String(i);
+        labelsGroup.appendChild(label);
+        ratingWheelLabels[i] = label;
+
+        const hit = document.createElementNS(SVG_NS, 'path');
+        hit.setAttribute('d', buildRatingWedgePath(
+          RATING_WHEEL_CX,
+          RATING_WHEEL_CY,
+          RATING_WHEEL_R_IN - 4,
+          RATING_WHEEL_R_OUT + 9,
+          startBase,
+          endBase,
+          0
+        ));
+        hit.setAttribute('class', 'rating-wheel-hit');
+        hit.dataset.rating = String(i);
+        hitsGroup.appendChild(hit);
+      }
+
+      hitsGroup.addEventListener('pointerover', event => {
+        if (event.pointerType === 'touch' || ratingWheelDragging) return;
+        const rating = parseInt(event.target?.dataset?.rating || '', 10);
+        if (!rating) return;
+        clearRatingWheelFlash();
+        ratingWheelHover = rating;
+        renderRatingWheel();
+      });
+
+      hitsGroup.addEventListener('pointerleave', () => {
+        if (ratingWheelDragging) return;
+        ratingWheelHover = null;
+        renderRatingWheel();
+      });
+
+      hitsGroup.addEventListener('pointerdown', event => {
+        const rating = parseInt(event.target?.dataset?.rating || '', 10);
+        if (!rating) return;
+        if (event.pointerType === 'mouse') {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          wheel.focus({ preventScroll: true });
+          clearRatingWheelFlash();
+          ratingWheelDragging = true;
+          ratingWheelHover = rating;
+          setFormRating(rating);
+          try { hitsGroup.setPointerCapture(event.pointerId); } catch (_) {}
+        }
+      });
+
+      hitsGroup.addEventListener('pointermove', event => {
+        if (!ratingWheelDragging) return;
+        const dragged = ratingFromWheelPoint(svg, event.clientX, event.clientY);
+        if (dragged !== null) {
+          ratingWheelHover = dragged;
+          setFormRating(dragged);
+        }
+      });
+
+      const endMouseDrag = event => {
+        if (!ratingWheelDragging) return;
+        ratingWheelDragging = false;
+        try {
+          if (hitsGroup.hasPointerCapture(event.pointerId)) hitsGroup.releasePointerCapture(event.pointerId);
+        } catch (_) {}
+        const under = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.rating-wheel-hit');
+        ratingWheelHover = under?.dataset?.rating ? parseInt(under.dataset.rating, 10) : null;
+        renderRatingWheel();
+      };
+
+      hitsGroup.addEventListener('pointerup', endMouseDrag);
+      hitsGroup.addEventListener('pointercancel', endMouseDrag);
+
+      hitsGroup.addEventListener('click', event => {
+        const rating = parseInt(event.target?.dataset?.rating || '', 10);
+        if (!rating) return;
+        setFormRating(rating);
+        if (ratingWheelHover === null) {
+          flashRatingWheelSegment(rating, 480);
+        }
+      });
+
+      wheel.addEventListener('keydown', event => {
+        let next = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+          next = Math.min(10, ratingWheelSelected + 1);
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+          next = Math.max(1, ratingWheelSelected - 1);
+        } else if (event.key === 'Home') {
+          next = 1;
+        } else if (event.key === 'End') {
+          next = 10;
+        } else if (event.key >= '1' && event.key <= '9') {
+          next = parseInt(event.key, 10);
+        } else if (event.key === '0') {
+          next = 10;
+        }
+        if (next === null) return;
+        event.preventDefault();
+        setFormRating(next);
+        flashRatingWheelSegment(next, 550);
+      });
+
+      wheel.addEventListener('blur', () => {
+        if (ratingWheelFlash !== null) {
+          clearRatingWheelFlash();
+          renderRatingWheel();
+        }
+      });
+
+      document.getElementById('rating-field-label')?.addEventListener('click', () => {
+        wheel.focus();
+      });
+
+      ratingWheelInitialized = true;
+      const initialVal = document.getElementById('form-rating')?.value;
+      syncRatingAriaAndInput(initialVal);
+      renderRatingWheel();
+    }
+
     function updateRatingDisplay(val) {
-      document.getElementById('rating-val-number').textContent = val;
+      setupRatingWheel();
+      clearRatingWheelFlash();
+      ratingWheelHover = null;
+      ratingWheelDragging = false;
+      syncRatingAriaAndInput(val);
+      renderRatingWheel();
     }
 
     function renderModalTags() {
